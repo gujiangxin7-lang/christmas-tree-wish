@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#030a10">
+<meta name="theme-color" content="#030a07">
 <title>A Christmas Wish · 交互圣诞树</title>
 <link rel="stylesheet" href="./styles.css">
 
@@ -34,8 +34,14 @@
     <div class="global-drop-overlay__box">
       <span>✦</span>
       <b>松开即可将照片挂上圣诞树</b>
-      <small>支持 JPG / PNG · 两种模式下都可见</small>
+      <small>支持 JPG / PNG · 挂上后可自由调整位置与大小</small>
     </div>
+  </div>
+
+  <!-- ============ 点击放置提示条 ============ -->
+  <div class="place-banner" id="place-banner" hidden>
+    <span id="place-banner-text">点击场景中你想放置的位置</span>
+    <button id="place-cancel-btn" type="button">完成 / 取消</button>
   </div>
 
   <!-- ============ 氛围模式左上角花体标题 ============ -->
@@ -107,12 +113,12 @@
     </nav>
   </header>
 
-  <!-- ============ 右上角 DIY 自定义控制区 ============ -->
+  <!-- ============ 右上角高自由度 DIY 控制区 ============ -->
   <aside class="diy-panel" id="diy-panel" aria-label="DIY 自定义">
     <div class="diy-panel__head">
       <div class="diy-panel__title">
         <span class="diy-panel__dot"></span>
-        <span>DIY 装扮</span>
+        <span>DIY 自由装扮</span>
       </div>
       <button class="diy-panel__collapse" id="diy-collapse-btn" title="收起/展开 DIY 面板" aria-label="收起或展开 DIY 面板">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -122,70 +128,178 @@
     </div>
 
     <div class="diy-panel__body" id="diy-panel-body">
-      <!-- 照片挂树 -->
-      <div class="diy-section">
-        <div class="diy-section__label">
-          <span>树上照片</span>
-          <small id="diy-photo-hint">可拖图到页面</small>
+      <!-- 4 个分页标签 -->
+      <div class="diy-tabs" id="diy-tabs" role="tablist">
+        <button class="diy-tab is-active" data-tab="tree" type="button">🎄 树与雪</button>
+        <button class="diy-tab" data-tab="ribbon" type="button">🎀 彩带</button>
+        <button class="diy-tab" data-tab="photos" type="button">🖼️ 照片</button>
+        <button class="diy-tab" data-tab="gifts" type="button">🎁 礼物</button>
+      </div>
+
+      <!-- Tab 1: 树形、树干树根、位置、风雪、主题 -->
+      <div class="diy-pane is-active" data-pane="tree">
+        <div class="diy-section">
+          <div class="diy-section__label"><span>树形样式</span></div>
+          <div class="diy-seg" id="diy-tree-styles">
+            <button class="diy-seg-btn is-active" data-tree-style="tiered" type="button">层级松枝</button>
+            <button class="diy-seg-btn" data-tree-style="real" type="button">真实松树</button>
+            <button class="diy-seg-btn" data-tree-style="spiral" type="button">流光螺旋</button>
+          </div>
+          <div class="diy-switch-row" style="margin-top:2px;">
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-trunk-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">树干树根</span>
+            </label>
+            <div class="diy-seg diy-seg--mini" id="diy-topper-styles" style="margin-left:auto;">
+              <button class="diy-seg-btn is-active" data-topper="star" type="button">★ 星</button>
+              <button class="diy-seg-btn" data-topper="heart" type="button">♥ 心</button>
+            </div>
+          </div>
         </div>
-        <div class="diy-btn-row">
-          <button class="diy-btn diy-btn--primary" id="diy-upload-btn" type="button">
-            <span>＋ 上传照片</span>
-          </button>
-          <button class="diy-btn diy-btn--danger" id="diy-clear-photos" type="button">清空照片</button>
-          <input type="file" id="diy-photo-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png,image/*" multiple hidden>
+
+        <div class="diy-section">
+          <div class="diy-section__label">
+            <span>圣诞树位置 &amp; 风雪</span>
+            <button class="diy-mini-link" id="diy-tree-reset" type="button">重置位置</button>
+          </div>
+          <div class="diy-sliders">
+            <label class="diy-slider"><span>水平 X</span><input type="range" id="diy-tree-x" min="-6" max="6" step="0.2" value="0"><b id="val-tree-x">0</b></label>
+            <label class="diy-slider"><span>垂直 Y</span><input type="range" id="diy-tree-y" min="-4" max="4" step="0.2" value="0"><b id="val-tree-y">0</b></label>
+            <label class="diy-slider"><span>大小</span><input type="range" id="diy-tree-scale" min="0.6" max="1.6" step="0.05" value="1"><b id="val-tree-scale">1.0</b></label>
+            <label class="diy-slider"><span>风雪飘摇</span><input type="range" id="diy-wind" min="0" max="2" step="0.1" value="1"><b id="val-wind">1.0</b></label>
+          </div>
+        </div>
+
+        <div class="diy-section">
+          <div class="diy-section__label"><span>配色主题</span></div>
+          <div class="diy-themes" id="diy-themes">
+            <button class="diy-theme-btn is-active" data-theme="classic" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#186a3f,#ffd25a)"></i>
+              <span>经典圣诞</span>
+            </button>
+            <button class="diy-theme-btn" data-theme="pink" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#ff8ac4,#ffe4a0)"></i>
+              <span>粉白浪漫</span>
+            </button>
+            <button class="diy-theme-btn" data-theme="blue" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#3d8fd6,#f6faff)"></i>
+              <span>蓝白星夜</span>
+            </button>
+            <button class="diy-theme-btn" data-theme="custom" type="button">
+              <i class="swatch" id="diy-custom-swatch" style="background:linear-gradient(135deg,#4fd8b8,#ffd479)"></i>
+              <span>自定义</span>
+            </button>
+          </div>
+          <div class="diy-custom-colors" id="diy-custom-colors" hidden>
+            <label class="diy-color-pick"><span>粒子主色</span><input type="color" id="diy-color-primary" value="#4fd8b8"></label>
+            <label class="diy-color-pick"><span>光晕色</span><input type="color" id="diy-color-glow" value="#ffd479"></label>
+          </div>
         </div>
       </div>
 
-      <!-- 装饰开关：彩带 & 礼物盒 -->
-      <div class="diy-section">
-        <div class="diy-section__label"><span>装饰元素</span></div>
-        <div class="diy-switch-row">
-          <label class="diy-switch">
-            <input type="checkbox" id="diy-ribbon-toggle" checked>
-            <span class="diy-switch__track"></span>
-            <span class="diy-switch__text">彩带</span>
-          </label>
-          <label class="diy-switch">
-            <input type="checkbox" id="diy-gifts-toggle" checked>
-            <span class="diy-switch__track"></span>
-            <span class="diy-switch__text">礼物盒</span>
-          </label>
-          <button class="diy-mini-link" id="diy-edit-blessings" type="button" title="自定义礼物盒祝福文案">改祝福</button>
+      <!-- Tab 2: 彩带开关与位置形态 -->
+      <div class="diy-pane" data-pane="ribbon">
+        <div class="diy-section">
+          <div class="diy-switch-row">
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-ribbon-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">显示发光彩带</span>
+            </label>
+            <button class="diy-mini-link" id="diy-ribbon-reset" type="button">恢复默认</button>
+          </div>
+        </div>
+        <div class="diy-section">
+          <div class="diy-section__label"><span>彩带位置与形态</span></div>
+          <div class="diy-sliders">
+            <label class="diy-slider"><span>起始高度</span><input type="range" id="diy-rib-start" min="0.02" max="0.7" step="0.02" value="0.04"><b id="val-rib-start">4%</b></label>
+            <label class="diy-slider"><span>结束高度</span><input type="range" id="diy-rib-end" min="0.3" max="0.96" step="0.02" value="0.94"><b id="val-rib-end">94%</b></label>
+            <label class="diy-slider"><span>绕圈数</span><input type="range" id="diy-rib-turns" min="2" max="9" step="0.5" value="5.5"><b id="val-rib-turns">5.5</b></label>
+            <label class="diy-slider"><span>贴合外扩</span><input type="range" id="diy-rib-offset" min="-0.15" max="1.2" step="0.05" value="0.25"><b id="val-rib-offset">0.25</b></label>
+            <label class="diy-slider"><span>彩带宽度</span><input type="range" id="diy-rib-width" min="0.4" max="2.2" step="0.1" value="1"><b id="val-rib-width">1.0</b></label>
+          </div>
         </div>
       </div>
 
-      <!-- 换色主题：4 套 -->
-      <div class="diy-section">
-        <div class="diy-section__label"><span>配色主题</span></div>
-        <div class="diy-themes" id="diy-themes">
-          <button class="diy-theme-btn" data-theme="classic" type="button">
-            <i class="swatch" style="background:linear-gradient(135deg,#186a3f,#ffd25a)"></i>
-            <span>经典圣诞</span>
-          </button>
-          <button class="diy-theme-btn" data-theme="pink" type="button">
-            <i class="swatch" style="background:linear-gradient(135deg,#ff8ac4,#ffe4a0)"></i>
-            <span>粉白浪漫</span>
-          </button>
-          <button class="diy-theme-btn is-active" data-theme="blue" type="button">
-            <i class="swatch" style="background:linear-gradient(135deg,#3d8fd6,#f6faff)"></i>
-            <span>蓝白星夜</span>
-          </button>
-          <button class="diy-theme-btn" data-theme="custom" type="button">
-            <i class="swatch" id="diy-custom-swatch" style="background:linear-gradient(135deg,#4fd8b8,#ffd479)"></i>
-            <span>自定义</span>
-          </button>
+      <!-- Tab 3: 照片上传、清空与位置调整 -->
+      <div class="diy-pane" data-pane="photos">
+        <div class="diy-section">
+          <div class="diy-section__label">
+            <span>树上照片</span>
+            <small id="diy-photo-hint">支持拖图到页面</small>
+          </div>
+          <div class="diy-btn-row">
+            <button class="diy-btn diy-btn--primary" id="diy-upload-btn" type="button">＋ 上传照片</button>
+            <button class="diy-btn diy-btn--danger" id="diy-clear-photos" type="button">清空照片</button>
+            <input type="file" id="diy-photo-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png,image/*" multiple hidden>
+          </div>
         </div>
 
-        <div class="diy-custom-colors" id="diy-custom-colors" hidden>
-          <label class="diy-color-pick">
-            <span>粒子主色</span>
-            <input type="color" id="diy-color-primary" value="#4fd8b8">
-          </label>
-          <label class="diy-color-pick">
-            <span>光晕色</span>
-            <input type="color" id="diy-color-glow" value="#ffd479">
-          </label>
+        <div class="diy-section" id="diy-photo-editor">
+          <div class="diy-section__label"><span>调整照片位置</span></div>
+          <div class="diy-empty-tip" id="diy-photo-empty">上传或拖入照片后，可在此精确调整每张照片的高度、角度与大小。</div>
+          <div id="diy-photo-controls" hidden>
+            <div class="diy-btn-row" style="margin-bottom:6px;">
+              <select class="diy-select" id="diy-photo-select"></select>
+              <button class="diy-btn diy-btn--danger" id="diy-photo-del" type="button" style="flex:0 0 auto;padding:5px 9px;">删</button>
+            </div>
+            <button class="diy-btn diy-btn--primary" id="diy-photo-place-btn" type="button" style="width:100%;margin-bottom:8px;">📍 点击树身指定位置放置</button>
+            <div class="diy-sliders">
+              <label class="diy-slider"><span>树高位置</span><input type="range" id="diy-photo-t" min="0.08" max="0.92" step="0.02" value="0.5"><b id="val-photo-t">50%</b></label>
+              <label class="diy-slider"><span>水平角度</span><input type="range" id="diy-photo-angle" min="0" max="6.28" step="0.08" value="0"><b id="val-photo-angle">0°</b></label>
+              <label class="diy-slider"><span>外凸距离</span><input type="range" id="diy-photo-rad" min="-0.2" max="1.4" step="0.05" value="0.35"><b id="val-photo-rad">0.35</b></label>
+              <label class="diy-slider"><span>相框大小</span><input type="range" id="diy-photo-scale" min="0.5" max="1.8" step="0.05" value="1"><b id="val-photo-scale">1.0</b></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: 礼物盒（默认 0 个，自由添加、点击地面放置、调位置、删除） -->
+      <div class="diy-pane" data-pane="gifts">
+        <div class="diy-section">
+          <div class="diy-switch-row">
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-gifts-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">显示礼物盒</span>
+            </label>
+            <button class="diy-mini-link" id="diy-edit-blessings" type="button">改祝福文案</button>
+          </div>
+        </div>
+
+        <div class="diy-section">
+          <div class="diy-section__label">
+            <span>添加礼物盒（当前 <b id="diy-gift-count">0</b> 个）</span>
+            <select class="diy-select diy-select--compact" id="diy-gift-color">
+              <option value="random">随机色</option>
+              <option value="red">圣诞红</option>
+              <option value="green">松叶绿</option>
+              <option value="gold">香槟金</option>
+              <option value="blue">星空蓝</option>
+            </select>
+          </div>
+          <div class="diy-btn-row">
+            <button class="diy-btn diy-btn--primary" id="diy-gift-add" type="button">＋ 添加一个</button>
+            <button class="diy-btn" id="diy-gift-place-btn" type="button">📍 点地面放置</button>
+            <button class="diy-btn diy-btn--danger" id="diy-gift-clear" type="button" style="flex:0 0 auto;padding:6px 9px;">清空</button>
+          </div>
+        </div>
+
+        <div class="diy-section" id="diy-gift-editor">
+          <div class="diy-empty-tip" id="diy-gift-empty">当前树下干净整洁（0 个礼物盒）。需要时可点上方按钮自由添加或点地面摆放。</div>
+          <div id="diy-gift-controls" hidden>
+            <div class="diy-btn-row" style="margin-bottom:6px;">
+              <select class="diy-select" id="diy-gift-select"></select>
+              <button class="diy-btn diy-btn--danger" id="diy-gift-del" type="button" style="flex:0 0 auto;padding:5px 9px;">删除</button>
+            </div>
+            <div class="diy-sliders">
+              <label class="diy-slider"><span>左右 X</span><input type="range" id="diy-gift-x" min="-8" max="8" step="0.1" value="0"><b id="val-gift-x">0</b></label>
+              <label class="diy-slider"><span>前后 Z</span><input type="range" id="diy-gift-z" min="-8" max="8" step="0.1" value="3"><b id="val-gift-z">3</b></label>
+              <label class="diy-slider"><span>大小</span><input type="range" id="diy-gift-size" min="0.5" max="1.8" step="0.05" value="1"><b id="val-gift-size">1.0</b></label>
+              <label class="diy-slider"><span>朝向</span><input type="range" id="diy-gift-rot" min="0" max="6.28" step="0.1" value="0"><b id="val-gift-rot">0°</b></label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -201,7 +315,7 @@
     <div class="gesture-pill__meter"><i id="gesture-meter"></i></div>
   </div>
 
-  <div class="move-hint" id="move-hint">鼠标拖拽任意角度旋转 · 滚轮缩放 · 点击礼物盒拆祝福 · 可直接拖入照片 ✦</div>
+  <div class="move-hint" id="move-hint">鼠标拖拽任意角度旋转 · 滚轮缩放 · 右上角可自由 DIY 树形/风雪/彩带/照片/礼物 ✦</div>
 
   <!-- ============ 左侧题字牌（To: xxx） ============ -->
   <div class="dedication" id="dedication">
