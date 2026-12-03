@@ -29,12 +29,20 @@
   <div class="grain"></div>
   <div class="vignette"></div>
 
+  <!-- ============ 虚拟手势鼠标光标（完全替代鼠标） ============ -->
+  <div class="hand-cursor" id="hand-cursor" aria-hidden="true">
+    <div class="hand-cursor__ring"></div>
+    <div class="hand-cursor__dot"></div>
+    <div class="hand-cursor__badge" id="hand-cursor-badge">👆 光标</div>
+    <div class="hand-cursor__tip" id="hand-cursor-tip" hidden></div>
+  </div>
+
   <!-- ============ 全局拖图遮罩 ============ -->
   <div class="global-drop-overlay" id="global-drop-overlay" aria-hidden="true">
     <div class="global-drop-overlay__box">
       <span>✦</span>
       <b>松开即可将照片挂上圣诞树</b>
-      <small>支持 JPG / PNG · 挂上后可自由调整位置与大小</small>
+      <small>支持 JPG / PNG · 挂上后可自由调整位置与大小，也可用手势直接点开</small>
     </div>
   </div>
 
@@ -68,27 +76,51 @@
     </div>
 
     <nav class="top-actions" aria-label="控制">
-      <button class="icon-btn icon-btn--wide icon-btn--mode" id="atmosphere-btn" title="切换氛围模式 / 交互模式" aria-label="氛围模式">
+      <button class="icon-btn icon-btn--wide icon-btn--mode" id="atmosphere-btn" title="切换斜45°风雪氛围模式" aria-label="氛围模式">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/>
           <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
         </svg>
-        <span id="atmosphere-btn-label">氛围模式</span>
+        <span id="atmosphere-btn-label">45° 氛围</span>
+      </button>
+      <button class="icon-btn icon-btn--wide" id="tree-reality-btn" title="一键切换虚拟荧光树 / 真实松叶树" aria-label="真实虚拟切换">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l5 6h-3l4 5h-4l4 5H6l4-5H6l4-5H7l5-6z"/><path d="M12 19v3"/>
+        </svg>
+        <span id="tree-reality-label">切换真实树</span>
       </button>
       <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide icon-btn--cam" id="camera-toggle" title="开启或关闭摄像头手势控制" aria-label="摄像头开关" aria-pressed="false">
+      <button class="icon-btn icon-btn--wide icon-btn--cam" id="camera-toggle" title="开启摄像头隐身手势控制（不显示人物画面）" aria-label="摄像头开关" aria-pressed="false">
         <i class="cam-dot" aria-hidden="true"></i>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
           <rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10l6-3v10l-6-3z" stroke-linejoin="round"/>
         </svg>
-        <span id="camera-toggle-label">摄像头：关</span>
+        <span id="camera-toggle-label">手势控制：关</span>
+      </button>
+      <button class="icon-btn icon-btn--wide" id="gesture-guide-btn" title="查看手势鼠标完整操作清单" aria-label="手势清单">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11V6a1.5 1.5 0 013 0v5M12 9V4.5a1.5 1.5 0 013 0V11M15 9.5V6a1.5 1.5 0 013 0v7.5a5.5 5.5 0 01-11 0V11a1.5 1.5 0 013 0"/>
+        </svg>
+        <span>手势清单</span>
       </button>
       <span class="action-rule"></span>
+      <button class="icon-btn icon-btn--wide" id="music-btn" title="登录音乐账号并播放自定义背景音乐" aria-label="背景音乐">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+        <span>音乐</span>
+      </button>
       <button class="icon-btn icon-btn--wide" id="memory-btn" title="回忆相册" aria-label="回忆相册">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 17"/>
         </svg>
         <span>回忆</span>
+      </button>
+      <button class="icon-btn icon-btn--wide icon-btn--share" id="share-btn" title="生成专属心意链接发给 TA（别人看不到你的私人礼物）" aria-label="分享给TA">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span>分享给TA</span>
       </button>
       <button class="icon-btn icon-btn--wide" id="trainer-btn" title="手势训练师" aria-label="手势训练师">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -100,7 +132,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>
         </svg>
-        <span>净屏观赏</span>
+        <span>净屏</span>
       </button>
       <button class="icon-btn" id="fullscreen-btn" title="全屏" aria-label="全屏">
         <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -113,7 +145,7 @@
     </nav>
   </header>
 
-  <!-- ============ 右上角高自由度 DIY 控制区 ============ -->
+  <!-- ============ 右上角高自由度 5-Tab DIY 控制区 ============ -->
   <aside class="diy-panel" id="diy-panel" aria-label="DIY 自定义">
     <div class="diy-panel__head">
       <div class="diy-panel__title">
@@ -128,28 +160,33 @@
     </div>
 
     <div class="diy-panel__body" id="diy-panel-body">
-      <!-- 4 个分页标签 -->
-      <div class="diy-tabs" id="diy-tabs" role="tablist">
-        <button class="diy-tab is-active" data-tab="tree" type="button">🎄 树与雪</button>
+      <div class="diy-tabs diy-tabs--5" id="diy-tabs" role="tablist">
+        <button class="diy-tab is-active" data-tab="tree" type="button">🎄 树雪</button>
+        <button class="diy-tab" data-tab="lights" type="button">💡 灯光</button>
         <button class="diy-tab" data-tab="ribbon" type="button">🎀 彩带</button>
         <button class="diy-tab" data-tab="photos" type="button">🖼️ 照片</button>
         <button class="diy-tab" data-tab="gifts" type="button">🎁 礼物</button>
       </div>
 
-      <!-- Tab 1: 树形、树干树根、位置、风雪、主题 -->
+      <!-- Tab 1: 树形（虚拟/真实）、装饰、位置、风雪方向、配色 -->
       <div class="diy-pane is-active" data-pane="tree">
         <div class="diy-section">
-          <div class="diy-section__label"><span>树形样式</span></div>
+          <div class="diy-section__label"><span>树形材质（虚拟 ⇄ 真实）</span></div>
           <div class="diy-seg" id="diy-tree-styles">
-            <button class="diy-seg-btn is-active" data-tree-style="tiered" type="button">层级松枝</button>
+            <button class="diy-seg-btn is-active" data-tree-style="tiered" type="button">虚拟荧光</button>
             <button class="diy-seg-btn" data-tree-style="real" type="button">真实松树</button>
             <button class="diy-seg-btn" data-tree-style="spiral" type="button">流光螺旋</button>
           </div>
-          <div class="diy-switch-row" style="margin-top:2px;">
+          <div class="diy-switch-row" style="margin-top:4px;flex-wrap:wrap;gap:6px;">
             <label class="diy-switch">
               <input type="checkbox" id="diy-trunk-toggle" checked>
               <span class="diy-switch__track"></span>
-              <span class="diy-switch__text">树干树根</span>
+              <span class="diy-switch__text">树干根</span>
+            </label>
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-ornaments-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">彩球灯串</span>
             </label>
             <div class="diy-seg diy-seg--mini" id="diy-topper-styles" style="margin-left:auto;">
               <button class="diy-seg-btn is-active" data-topper="star" type="button">★ 星</button>
@@ -160,19 +197,29 @@
 
         <div class="diy-section">
           <div class="diy-section__label">
-            <span>圣诞树位置 &amp; 风雪</span>
-            <button class="diy-mini-link" id="diy-tree-reset" type="button">重置位置</button>
+            <span>位置 &amp; 风雪飘摇</span>
+            <button class="diy-mini-link" id="diy-tree-reset" type="button">重置</button>
           </div>
           <div class="diy-sliders">
             <label class="diy-slider"><span>水平 X</span><input type="range" id="diy-tree-x" min="-6" max="6" step="0.2" value="0"><b id="val-tree-x">0</b></label>
             <label class="diy-slider"><span>垂直 Y</span><input type="range" id="diy-tree-y" min="-4" max="4" step="0.2" value="0"><b id="val-tree-y">0</b></label>
             <label class="diy-slider"><span>大小</span><input type="range" id="diy-tree-scale" min="0.6" max="1.6" step="0.05" value="1"><b id="val-tree-scale">1.0</b></label>
-            <label class="diy-slider"><span>风雪飘摇</span><input type="range" id="diy-wind" min="0" max="2" step="0.1" value="1"><b id="val-wind">1.0</b></label>
+            <label class="diy-slider"><span>风雪强度</span><input type="range" id="diy-wind" min="0" max="2" step="0.1" value="1"><b id="val-wind">1.0</b></label>
+          </div>
+          <div class="diy-btn-row" style="margin-top:4px;align-items:center;">
+            <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪方向</span>
+            <select class="diy-select" id="diy-wind-dir">
+              <option value="diagonal">斜吹飘雪（45° 推荐）</option>
+              <option value="left">向左吹雪</option>
+              <option value="right">向右吹雪</option>
+              <option value="front">迎面吹雪</option>
+              <option value="calm">静谧垂直飘落</option>
+            </select>
           </div>
         </div>
 
         <div class="diy-section">
-          <div class="diy-section__label"><span>配色主题</span></div>
+          <div class="diy-section__label"><span>树身配色主题</span></div>
           <div class="diy-themes" id="diy-themes">
             <button class="diy-theme-btn is-active" data-theme="classic" type="button">
               <i class="swatch" style="background:linear-gradient(135deg,#186a3f,#ffd25a)"></i>
@@ -192,42 +239,141 @@
             </button>
           </div>
           <div class="diy-custom-colors" id="diy-custom-colors" hidden>
-            <label class="diy-color-pick"><span>粒子主色</span><input type="color" id="diy-color-primary" value="#4fd8b8"></label>
-            <label class="diy-color-pick"><span>光晕色</span><input type="color" id="diy-color-glow" value="#ffd479"></label>
+            <label class="diy-color-pick"><span>主色</span><input type="color" id="diy-color-primary" value="#4fd8b8"></label>
+            <label class="diy-color-pick"><span>点缀光</span><input type="color" id="diy-color-glow" value="#ffd479"></label>
           </div>
         </div>
       </div>
 
-      <!-- Tab 2: 彩带开关与位置形态 -->
+      <!-- Tab 2: 背景灯光 & 极光氛围自定义 -->
+      <div class="diy-pane" data-pane="lights">
+        <div class="diy-section">
+          <div class="diy-section__label"><span>灯光氛围预设</span></div>
+          <div class="diy-themes diy-themes--3" id="diy-light-presets">
+            <button class="diy-theme-btn is-active" data-light-preset="aurora" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#18e09e,#3b82f6)"></i>
+              <span>极光幻夜</span>
+            </button>
+            <button class="diy-theme-btn" data-light-preset="roseGalaxy" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#f472b6,#fbbf24)"></i>
+              <span>粉金星河</span>
+            </button>
+            <button class="diy-theme-btn" data-light-preset="warmGold" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#ffd479,#c2410c)"></i>
+              <span>暖金烛光</span>
+            </button>
+            <button class="diy-theme-btn" data-light-preset="iceBlue" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#38bdf8,#818cf8)"></i>
+              <span>冰蓝极地</span>
+            </button>
+            <button class="diy-theme-btn" data-light-preset="violet" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#c084fc,#f472b6)"></i>
+              <span>梦幻紫霞</span>
+            </button>
+            <button class="diy-theme-btn" data-light-preset="neonParty" type="button">
+              <i class="swatch" style="background:linear-gradient(135deg,#ef4444,#22c55e)"></i>
+              <span>圣诞霓虹</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="diy-section">
+          <div class="diy-switch-row">
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-aurora-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">极光背景天幕</span>
+            </label>
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-orbit-lights-toggle" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">环绕彩灯</span>
+            </label>
+          </div>
+          <div class="diy-custom-colors" style="margin-top:4px;">
+            <label class="diy-color-pick"><span>夜空底色</span><input type="color" id="diy-light-bg" value="#03090e"></label>
+            <label class="diy-color-pick"><span>主光色</span><input type="color" id="diy-light-key" value="#e6f6ff"></label>
+            <label class="diy-color-pick"><span>轮廓氛围</span><input type="color" id="diy-light-rim" value="#34d399"></label>
+            <label class="diy-color-pick"><span>极光色A</span><input type="color" id="diy-aurora-c1" value="#18e09e"></label>
+            <label class="diy-color-pick"><span>极光色B</span><input type="color" id="diy-aurora-c2" value="#3b82f6"></label>
+            <label class="diy-color-pick"><span>雪花色调</span>
+              <select class="diy-select diy-select--compact" id="diy-snow-tint">
+                <option value="auto">随灯光</option>
+                <option value="white">纯白雪</option>
+                <option value="gold">暖金雪</option>
+                <option value="aurora">极光雪</option>
+              </select>
+            </label>
+          </div>
+          <div class="diy-sliders" style="margin-top:6px;">
+            <label class="diy-slider"><span>主光亮度</span><input type="range" id="diy-light-key-int" min="0.2" max="2.5" step="0.05" value="1.15"><b id="val-key-int">1.15</b></label>
+            <label class="diy-slider"><span>氛围光强</span><input type="range" id="diy-light-rim-int" min="0" max="2.5" step="0.05" value="1.1"><b id="val-rim-int">1.10</b></label>
+            <label class="diy-slider"><span>极光浓度</span><input type="range" id="diy-aurora-int" min="0" max="1.6" step="0.05" value="0.85"><b id="val-aurora-int">0.85</b></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 主彩带位置 + 任意位置自由扎彩带/蝴蝶结 -->
       <div class="diy-pane" data-pane="ribbon">
         <div class="diy-section">
           <div class="diy-switch-row">
             <label class="diy-switch">
               <input type="checkbox" id="diy-ribbon-toggle" checked>
               <span class="diy-switch__track"></span>
-              <span class="diy-switch__text">显示发光彩带</span>
+              <span class="diy-switch__text">螺旋主彩带</span>
             </label>
             <button class="diy-mini-link" id="diy-ribbon-reset" type="button">恢复默认</button>
           </div>
-        </div>
-        <div class="diy-section">
-          <div class="diy-section__label"><span>彩带位置与形态</span></div>
           <div class="diy-sliders">
             <label class="diy-slider"><span>起始高度</span><input type="range" id="diy-rib-start" min="0.02" max="0.7" step="0.02" value="0.04"><b id="val-rib-start">4%</b></label>
             <label class="diy-slider"><span>结束高度</span><input type="range" id="diy-rib-end" min="0.3" max="0.96" step="0.02" value="0.94"><b id="val-rib-end">94%</b></label>
+            <label class="diy-slider"><span>起始角度</span><input type="range" id="diy-rib-ang" min="0" max="6.28" step="0.1" value="0"><b id="val-rib-ang">0°</b></label>
             <label class="diy-slider"><span>绕圈数</span><input type="range" id="diy-rib-turns" min="2" max="9" step="0.5" value="5.5"><b id="val-rib-turns">5.5</b></label>
             <label class="diy-slider"><span>贴合外扩</span><input type="range" id="diy-rib-offset" min="-0.15" max="1.2" step="0.05" value="0.25"><b id="val-rib-offset">0.25</b></label>
             <label class="diy-slider"><span>彩带宽度</span><input type="range" id="diy-rib-width" min="0.4" max="2.2" step="0.1" value="1"><b id="val-rib-width">1.0</b></label>
           </div>
+          <div class="diy-switch-row" style="margin-top:4px;">
+            <label class="diy-switch">
+              <input type="checkbox" id="diy-rib-theme-color" checked>
+              <span class="diy-switch__track"></span>
+              <span class="diy-switch__text">跟随主题色</span>
+            </label>
+            <input type="color" id="diy-rib-color" value="#ffd56b" title="自定义主彩带颜色" style="width:28px;height:20px;border:0;background:none;cursor:pointer;">
+            <button class="diy-mini-link" id="diy-rib-dir-btn" type="button">正向绕</button>
+          </div>
+        </div>
+
+        <div class="diy-section">
+          <div class="diy-section__label">
+            <span>自由扎彩带 / 蝴蝶结 (<b id="diy-custom-rib-count">0</b>)</span>
+            <input type="color" id="diy-new-bow-color" value="#ff4d6d" title="新彩带颜色" style="width:24px;height:18px;border:0;background:none;cursor:pointer;">
+          </div>
+          <div class="diy-btn-row">
+            <button class="diy-btn diy-btn--primary" id="diy-bow-add" type="button">＋ 蝴蝶结</button>
+            <button class="diy-btn" id="diy-band-add" type="button">＋ 丝带环</button>
+            <button class="diy-btn" id="diy-ribbon-place-btn" type="button">📍 点树身扎</button>
+            <button class="diy-btn diy-btn--danger" id="diy-bow-clear" type="button" style="flex:0 0 auto;padding:6px 8px;">清</button>
+          </div>
+          <div id="diy-custom-rib-controls" hidden style="margin-top:6px;">
+            <div class="diy-btn-row" style="margin-bottom:6px;">
+              <select class="diy-select" id="diy-custom-rib-select"></select>
+              <button class="diy-btn diy-btn--danger" id="diy-custom-rib-del" type="button" style="flex:0 0 auto;padding:5px 9px;">删</button>
+            </div>
+            <div class="diy-sliders">
+              <label class="diy-slider"><span>树高位置</span><input type="range" id="diy-crib-t" min="0.06" max="0.92" step="0.02" value="0.5"><b id="val-crib-t">50%</b></label>
+              <label class="diy-slider"><span>环绕角度</span><input type="range" id="diy-crib-ang" min="0" max="6.28" step="0.08" value="0"><b id="val-crib-ang">0°</b></label>
+              <label class="diy-slider"><span>大小</span><input type="range" id="diy-crib-size" min="0.5" max="2.0" step="0.05" value="1"><b id="val-crib-size">1.0</b></label>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Tab 3: 照片上传、清空与位置调整 -->
+      <!-- Tab 4: 照片上传、清空与位置调整 -->
       <div class="diy-pane" data-pane="photos">
         <div class="diy-section">
           <div class="diy-section__label">
             <span>树上照片</span>
-            <small id="diy-photo-hint">支持拖图到页面</small>
+            <small id="diy-photo-hint">手势捏合直接点开</small>
           </div>
           <div class="diy-btn-row">
             <button class="diy-btn diy-btn--primary" id="diy-upload-btn" type="button">＋ 上传照片</button>
@@ -238,7 +384,7 @@
 
         <div class="diy-section" id="diy-photo-editor">
           <div class="diy-section__label"><span>调整照片位置</span></div>
-          <div class="diy-empty-tip" id="diy-photo-empty">上传或拖入照片后，可在此精确调整每张照片的高度、角度与大小。</div>
+          <div class="diy-empty-tip" id="diy-photo-empty">上传或拖入照片后，可精确调整高度/角度，也可以直接用手指点开大图。</div>
           <div id="diy-photo-controls" hidden>
             <div class="diy-btn-row" style="margin-bottom:6px;">
               <select class="diy-select" id="diy-photo-select"></select>
@@ -255,7 +401,7 @@
         </div>
       </div>
 
-      <!-- Tab 4: 礼物盒（默认 0 个，自由添加、点击地面放置、调位置、删除） -->
+      <!-- Tab 5: 礼物盒（支持挂树上任意位置 OR 摆树下地面） -->
       <div class="diy-pane" data-pane="gifts">
         <div class="diy-section">
           <div class="diy-switch-row">
@@ -270,34 +416,62 @@
 
         <div class="diy-section">
           <div class="diy-section__label">
-            <span>添加礼物盒（当前 <b id="diy-gift-count">0</b> 个）</span>
+            <span>添加礼物（当前 <b id="diy-gift-count">0</b> 个）</span>
             <select class="diy-select diy-select--compact" id="diy-gift-color">
               <option value="random">随机色</option>
               <option value="red">圣诞红</option>
               <option value="green">松叶绿</option>
               <option value="gold">香槟金</option>
               <option value="blue">星空蓝</option>
+              <option value="pink">樱花粉</option>
+              <option value="purple">星夜紫</option>
             </select>
           </div>
+          <div class="diy-btn-row" style="margin-bottom:5px;">
+            <button class="diy-btn diy-btn--primary" id="diy-gift-add-tree" type="button">🎄 挂树上</button>
+            <button class="diy-btn" id="diy-gift-add" type="button">🪵 放树下</button>
+            <button class="diy-btn" id="diy-gift-place-btn" type="button">📍 点击放置</button>
+          </div>
           <div class="diy-btn-row">
-            <button class="diy-btn diy-btn--primary" id="diy-gift-add" type="button">＋ 添加一个</button>
-            <button class="diy-btn" id="diy-gift-place-btn" type="button">📍 点地面放置</button>
+            <button class="diy-btn" id="diy-gift-cluster" type="button">✨ 一键满树礼物</button>
             <button class="diy-btn diy-btn--danger" id="diy-gift-clear" type="button" style="flex:0 0 auto;padding:6px 9px;">清空</button>
           </div>
         </div>
 
         <div class="diy-section" id="diy-gift-editor">
-          <div class="diy-empty-tip" id="diy-gift-empty">当前树下干净整洁（0 个礼物盒）。需要时可点上方按钮自由添加或点地面摆放。</div>
+          <div class="diy-empty-tip" id="diy-gift-empty">点击「挂树上」或「点击放置」，可直接把礼物挂到圣诞树的任意枝头，或摆放在树下地面。</div>
           <div id="diy-gift-controls" hidden>
             <div class="diy-btn-row" style="margin-bottom:6px;">
               <select class="diy-select" id="diy-gift-select"></select>
-              <button class="diy-btn diy-btn--danger" id="diy-gift-del" type="button" style="flex:0 0 auto;padding:5px 9px;">删除</button>
+              <button class="diy-btn diy-btn--danger" id="diy-gift-del" type="button" style="flex:0 0 auto;padding:5px 9px;">删</button>
             </div>
-            <div class="diy-sliders">
+            <div class="diy-seg diy-seg--mini" id="diy-gift-mount-seg" style="margin-bottom:7px;grid-template-columns:1fr 1fr;">
+              <button class="diy-seg-btn is-active" data-mount="tree" type="button">🎄 挂在树上</button>
+              <button class="diy-seg-btn" data-mount="ground" type="button">🪵 摆在地面</button>
+            </div>
+            <div class="diy-sliders" id="diy-gift-tree-sliders">
+              <label class="diy-slider"><span>树高位置</span><input type="range" id="diy-gift-t" min="0.06" max="0.90" step="0.02" value="0.4"><b id="val-gift-t">40%</b></label>
+              <label class="diy-slider"><span>环绕角度</span><input type="range" id="diy-gift-angle" min="0" max="6.28" step="0.08" value="0"><b id="val-gift-angle">0°</b></label>
+              <label class="diy-slider"><span>外凸深度</span><input type="range" id="diy-gift-rad" min="-0.3" max="0.9" step="0.05" value="0.12"><b id="val-gift-rad">0.12</b></label>
+            </div>
+            <div class="diy-sliders" id="diy-gift-ground-sliders" hidden>
               <label class="diy-slider"><span>左右 X</span><input type="range" id="diy-gift-x" min="-8" max="8" step="0.1" value="0"><b id="val-gift-x">0</b></label>
               <label class="diy-slider"><span>前后 Z</span><input type="range" id="diy-gift-z" min="-8" max="8" step="0.1" value="3"><b id="val-gift-z">3</b></label>
-              <label class="diy-slider"><span>大小</span><input type="range" id="diy-gift-size" min="0.5" max="1.8" step="0.05" value="1"><b id="val-gift-size">1.0</b></label>
+            </div>
+            <div class="diy-sliders" style="margin-top:6px;">
+              <label class="diy-slider"><span>大小</span><input type="range" id="diy-gift-size" min="0.25" max="2.0" step="0.05" value="0.8"><b id="val-gift-size">0.80</b></label>
               <label class="diy-slider"><span>朝向</span><input type="range" id="diy-gift-rot" min="0" max="6.28" step="0.1" value="0"><b id="val-gift-rot">0°</b></label>
+            </div>
+            <div class="diy-gift-surprise">
+              <div class="diy-section__label" style="margin-top:8px;">
+                <span>🎁 礼物盒内惊喜（对方拆开可见）</span>
+              </div>
+              <input class="diy-input" id="diy-gift-sender" type="text" placeholder="送礼人（如：爱你的小顾）">
+              <input class="diy-input" id="diy-gift-name" type="text" placeholder="神秘礼物名（如：YSL小金条口红 #1966）">
+              <textarea class="diy-input" id="diy-gift-msg" rows="2" placeholder="拆开时看到的一句话（可空，默认随机祝福）"></textarea>
+              <input class="diy-input" id="diy-gift-tracking" type="text" placeholder="快递单号（可选，对方可一键复制查物流）">
+              <input class="diy-input" id="diy-gift-url" type="text" placeholder="淘宝/拼多多/商品链接（可选，支持直接跳转）">
+              <button class="diy-btn diy-btn--primary" id="diy-gift-share-btn" type="button" style="width:100%;margin-top:6px;">💌 装好礼物？生成给 TA 的专属链接</button>
             </div>
           </div>
         </div>
@@ -305,31 +479,42 @@
     </div>
   </aside>
 
+  <!-- ============ 收到他人分享时的角标提示 ============ -->
+  <div class="shared-banner" id="shared-banner" hidden>
+    <span>🎁 正在查看 TA 送给你的专属圣诞树</span>
+    <button id="shared-create-mine" type="button">我也要制作一棵</button>
+  </div>
+
   <!-- ============ 手势状态提示 ============ -->
   <div class="gesture-pill" id="gesture-pill">
     <div class="gesture-pill__orb"><i></i></div>
     <div class="gesture-pill__copy">
       <div class="gesture-pill__title" id="gesture-title">等待手势</div>
-      <div class="gesture-pill__sub" id="gesture-sub">张开手掌，让树在光里舒展</div>
+      <div class="gesture-pill__sub" id="gesture-sub">食指移光标 · 捏合点击拖拽 · 双指缩放</div>
     </div>
     <div class="gesture-pill__meter"><i id="gesture-meter"></i></div>
   </div>
 
-  <div class="move-hint" id="move-hint">鼠标拖拽任意角度旋转 · 滚轮缩放 · 右上角可自由 DIY 树形/风雪/彩带/照片/礼物 ✦</div>
+  <!-- ============ 底部迷你音乐播放胶囊（左下） ============ -->
+  <div class="music-mini" id="music-mini" aria-label="背景音乐控制器">
+    <button class="music-mini__btn" id="music-mini-play" type="button" title="播放 / 暂停">▶</button>
+    <div class="music-mini__info" id="music-mini-open" title="点击打开音乐账号中心">
+      <span class="music-mini__label">BGM</span>
+      <b id="music-mini-title">点击播放圣诞八音盒或登录音乐账号</b>
+    </div>
+    <button class="music-mini__btn" id="music-mini-next" type="button" title="下一首">⏭</button>
+  </div>
 
-  <!-- ============ 左侧题字牌（To: xxx） ============ -->
+  <div class="move-hint" id="move-hint">鼠标拖拽旋转 · 滚轮缩放 · 开启手势后可隐身用手指完全替代鼠标操作 ✦</div>
+
+  <!-- ============ 左侧自定义题字方框（默认空白，可自由编辑） ============ -->
   <div class="dedication" id="dedication">
     <div class="dedication__corner dedication__corner--tl"></div>
     <div class="dedication__corner dedication__corner--br"></div>
-    <div class="dedication__label">For you · 只为你</div>
     <div class="dedication__row">
-      <span class="dedication__to">To</span>
-      <span class="dedication__colon">:</span>
-      <span class="dedication__name" id="dedication-name">亲爱的</span>
+      <span class="dedication__name" id="dedication-name"></span>
     </div>
-    <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-    <div class="dedication__foot" id="dedication-foot">Merry Christmas · 2026</div>
-    <button class="dedication__edit" id="dedication-edit" title="修改题字" aria-label="修改题字">
+    <button class="dedication__edit" id="dedication-edit" title="自定义文字" aria-label="修改题字">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7.5 18.5 3 20l1.5-4.5L16.5 3.5z"/>
       </svg>
@@ -338,48 +523,31 @@
 
   <!-- ============ 底部手势说明（交互模式下常驻） ============ -->
   <div class="gesture-dock" id="gesture-dock">
+    <div class="gesture-item" data-gesture="point">
+      <span class="gesture-item__copy"><b>👆 食指光标</b><small>悬停选中照片与按钮</small></span>
+    </div>
+    <div class="gesture-item" data-gesture="pinch">
+      <span class="gesture-item__copy"><b>🤏 捏合点/拖</b><small>点开照片 · 拖转视角</small></span>
+    </div>
+    <div class="gesture-item" data-gesture="zoom">
+      <span class="gesture-item__copy"><b>✌️ 双指缩放</b><small>上推放大 · 下拉缩小</small></span>
+    </div>
     <div class="gesture-item" data-gesture="fist">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 15V9.5a2 2 0 014 0V14M13 13V8a2 2 0 014 0v5M17 13V9.5a2 2 0 014 0V15M21 12.5a2 2 0 014 0V19c0 5-3.5 8-8.5 8h-2C10 27 7 24 7 19v-2l-2-1.5a2 2 0 012.6-3L9 14"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>握拳聚合</b><small>粒子收拢成树</small></span>
+      <span class="gesture-item__copy"><b>✊ 握拳聚合</b><small>粒子收拢成树</small></span>
     </div>
     <div class="gesture-item" data-gesture="open">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 17V8a2 2 0 014 0v7M13 15V6a2 2 0 014 0v9M17 15V7.5a2 2 0 014 0V16M21 14.5a2 2 0 014 0v5c0 5-3.5 7.5-8.5 7.5h-2C10 27 7 24.5 7 19.5V16l-2-1.5a2 2 0 012.6-3L9 13"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>张开移掌</b><small>散开缩放 · 上下左右转树</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="spin">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M26 13A11 11 0 107 24"/><path d="M26 6v7h-7"/>
-          <path d="M22 19a7 7 0 11-9-5"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>旋掌转动</b><small>顺逆时针转树</small></span>
+      <span class="gesture-item__copy"><b>🖐️ 五指散开</b><small>星光绽放漫天飞舞</small></span>
     </div>
     <div class="gesture-item" data-gesture="ok">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20V7a2 2 0 014 0v13M18 20v-9a2 2 0 014 0v9"/>
-          <circle cx="9" cy="22" r="3"/><circle cx="23" cy="22" r="3"/>
-          <path d="M12 25h8"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>OK · 心愿</b><small>星光四散，浮现一句心里话</small></span>
+      <span class="gesture-item__copy"><b>👌 OK 心愿</b><small>浮现一句心里话</small></span>
     </div>
   </div>
 
-  <!-- ============ 摄像头小窗 ============ -->
-  <aside class="camera-panel is-collapsed" id="camera-panel">
+  <!-- ============ 摄像头后台推理元素（默认隐藏人物镜头画面） ============ -->
+  <aside class="camera-panel is-collapsed is-privacy-hidden" id="camera-panel">
     <div class="camera-panel__head">
-      <span><i class="live-dot"></i>LIVE · 手势捕捉</span>
-      <button id="camera-close" title="收起小窗（保持追踪）" aria-label="收起小窗">
+      <span><i class="live-dot"></i>隐身手势追踪中</span>
+      <button id="camera-close" title="收起状态卡片" aria-label="收起小窗">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
@@ -388,7 +556,7 @@
       <canvas id="hand-overlay"></canvas>
       <div class="video-placeholder" id="video-placeholder">
         <span class="video-placeholder__ring"></span>
-        <span>等待画面</span>
+        <span>人物画面已隐藏 · 仅手部追踪</span>
       </div>
       <div class="video-tint"></div>
       <div class="scanline"></div>
@@ -398,6 +566,122 @@
       <span class="hand-count" id="hand-count">0 / 2</span>
     </div>
   </aside>
+
+  <!-- ============ 多平台音乐账号 & BGM 工作台弹窗 ============ -->
+  <div class="dedication-editor music-modal" id="music-modal" role="dialog" aria-modal="true" aria-label="背景音乐与平台账号">
+    <div class="dedication-editor__scrim" id="music-modal-scrim"></div>
+    <div class="dedication-editor__card music-modal__card">
+      <div class="dedication-editor__head">
+        <div>
+          <div class="eyebrow">Music &amp; Accounts</div>
+          <h2>音乐账号登录与自定义 BGM</h2>
+        </div>
+        <button class="round-close" id="music-modal-close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="music-modal__body">
+        <!-- 4 大音乐平台分页 -->
+        <div class="diy-tabs" id="music-platform-tabs">
+          <button class="diy-tab is-active" data-platform="netease" type="button">网易云</button>
+          <button class="diy-tab" data-platform="qq" type="button">QQ音乐</button>
+          <button class="diy-tab" data-platform="kugou" type="button">酷狗</button>
+          <button class="diy-tab" data-platform="qishui" type="button">汽水</button>
+        </div>
+
+        <div class="music-account-bar">
+          <span id="music-account-badge">未登录</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="diy-btn diy-btn--primary" id="music-qr-btn" type="button">📱 扫码登录</button>
+            <button class="diy-btn" id="music-web-login-btn" type="button">🌐 官方网页登录</button>
+            <button class="diy-btn" id="music-cookie-btn" type="button">🔑 绑定凭证</button>
+            <button class="diy-btn" id="music-load-playlists" type="button" hidden>📂 我的歌单</button>
+            <button class="diy-btn diy-btn--danger" id="music-logout-btn" type="button" hidden>退出</button>
+          </div>
+        </div>
+
+        <!-- 二维码登录区域 -->
+        <div class="music-qr-box" id="music-qr-box" hidden>
+          <div id="music-qr-img"></div>
+          <p id="music-qr-tip">请用对应 App 扫码登录</p>
+          <button class="diy-mini-link" id="music-qr-close" type="button">取消扫码</button>
+        </div>
+
+        <!-- Cookie 绑定输入 -->
+        <div class="music-cookie-box" id="music-cookie-box" hidden>
+          <textarea id="music-cookie-input" rows="2" placeholder="在官方网页登录后，可从浏览器开发者工具复制 Cookie 粘贴至此保存会话…"></textarea>
+          <button class="diy-btn diy-btn--primary" id="music-cookie-save" type="button">保存并验证账号</button>
+        </div>
+
+        <!-- 个人歌单芯片 -->
+        <div class="music-playlists" id="music-playlists" hidden></div>
+
+        <!-- 平台搜歌 -->
+        <div class="diy-btn-row" id="music-search-row">
+          <input class="diy-select" id="music-search-input" type="text" placeholder="搜索歌曲、歌手或圣诞歌名…">
+          <button class="diy-btn diy-btn--primary" id="music-search-btn" type="button" style="flex:0 0 auto;padding:6px 14px;">搜索</button>
+        </div>
+
+        <!-- 汽水音乐分享链接解析 -->
+        <div class="diy-btn-row" id="music-qishui-row" hidden>
+          <input class="diy-select" id="music-qishui-input" type="text" placeholder="粘贴汽水音乐分享链接，或点上方官方网页登录">
+          <button class="diy-btn diy-btn--primary" id="music-qishui-btn" type="button" style="flex:0 0 auto;padding:6px 14px;">解析播放</button>
+        </div>
+
+        <!-- 自定义链接 / 本地音频 / 圣诞八音盒 -->
+        <div class="music-local-tools">
+          <div class="diy-btn-row">
+            <input class="diy-select" id="music-url-input" type="text" placeholder="或直接粘贴 MP3 / FLAC / M4A 音频直链…">
+            <button class="diy-btn" id="music-url-play" type="button" style="flex:0 0 auto;padding:6px 12px;">播放直链</button>
+            <button class="diy-btn diy-btn--primary" id="music-file-btn" type="button" style="flex:0 0 auto;padding:6px 12px;">📁 本地音乐</button>
+            <input type="file" id="music-file-input" accept="audio/*" multiple hidden>
+          </div>
+          <div class="diy-btn-row" id="music-synth-btns" style="margin-top:6px;">
+            <button class="diy-btn" data-synth="0" type="button">🔔 Jingle Bells</button>
+            <button class="diy-btn" data-synth="1" type="button">🎄 Merry Christmas</button>
+            <button class="diy-btn" data-synth="2" type="button">🌙 Silent Night</button>
+          </div>
+        </div>
+
+        <div class="music-status-row">
+          <span id="music-status">就绪 · 播放音乐后圣诞树星光将随节拍律动</span>
+          <label class="diy-slider" style="width:140px;grid-template-columns:34px 1fr 0;">
+            <span>音量</span>
+            <input type="range" id="music-volume" min="0" max="1" step="0.02" value="0.72">
+          </label>
+        </div>
+
+        <div class="music-track-list" id="music-track-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 手势操作完整清单弹窗 ============ -->
+  <div class="dedication-editor" id="gesture-guide-modal" role="dialog" aria-modal="true" aria-label="手势替代鼠标完整清单">
+    <div class="dedication-editor__scrim" id="gesture-guide-scrim"></div>
+    <div class="dedication-editor__card" style="width:min(540px,92vw);">
+      <div class="dedication-editor__head">
+        <div>
+          <div class="eyebrow">Hand Mouse Manual</div>
+          <h2>手势完全替代鼠标 · 操作清单</h2>
+        </div>
+        <button class="round-close" id="gesture-guide-close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="gesture-guide-body">
+        <div class="gesture-guide-row"><b>👆 单指伸出（食指）</b><span>移动全屏虚拟光标（等效移动鼠标），可悬停高亮树上的照片、礼物和任意按钮</span></div>
+        <div class="gesture-guide-row"><b>🤏 拇指+食指轻捏一下</b><span>等效鼠标左键单击：直接点开树上照片放大、拆开礼物盒、点击任意菜单/音乐按钮</span></div>
+        <div class="gesture-guide-row"><b>🤏 捏住不放 + 移动手</b><span>等效鼠标左键拖拽：在空白处拖拽 360° 旋转视角；在 DIY 滑块上左右拉动数值；在列表上下滚动</span></div>
+        <div class="gesture-guide-row"><b>✌️ 比耶双指（食指+中指）上下移</b><span>等效鼠标滚轮缩放：双指比耶向上推放大，向下拉缩小（双手张合也可同步缩放）</span></div>
+        <div class="gesture-guide-row"><b>🖐️ 五指张开手掌</b><span>圣诞树粒子、彩带、照片与礼物浪漫绽放散开，并随手掌移动轻柔转树</span></div>
+        <div class="gesture-guide-row"><b>✊ 五指握拳</b><span>散落的星光粒子、照片与礼物立刻收拢聚合成完整圣诞树</span></div>
+        <div class="gesture-guide-row"><b>🔄 手腕顺/逆时针旋掌</b><span>控制圣诞树绕轴持续顺/逆时针旋转</span></div>
+        <div class="gesture-guide-row"><b>👌 OK 手势</b><span>星光四散隐退，屏幕中央浮现浪漫心愿金句</span></div>
+      </div>
+    </div>
+  </div>
 
   <!-- ============ 回忆相册面板 ============ -->
   <div class="panel-scrim" id="panel-scrim"></div>
@@ -464,13 +748,9 @@
         <div class="dedication-editor__preview">
           <span class="dedication-editor__preview-label">效果预览</span>
           <div class="dedication">
-            <div class="dedication__label">For you · 只为你</div>
             <div class="dedication__row">
-              <span class="dedication__to">To</span><span class="dedication__colon">:</span>
-              <span class="dedication__name" id="dedication-preview-name">亲爱的</span>
+              <span class="dedication__name" id="dedication-preview-name"></span>
             </div>
-            <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-            <div class="dedication__foot">Merry Christmas · 2026</div>
           </div>
         </div>
       </div>
@@ -480,19 +760,88 @@
     </div>
   </div>
 
-  <!-- ============ 礼物盒祝福弹窗 ============ -->
-  <div class="blessing-modal" id="blessing-modal" role="dialog" aria-modal="true" aria-label="圣诞祝福">
+  <!-- ============ 礼物盒祝福 / 专属惊喜拆盒弹窗 ============ -->
+  <div class="blessing-modal" id="blessing-modal" role="dialog" aria-modal="true" aria-label="拆开礼物">
     <div class="blessing-modal__scrim" id="blessing-modal-scrim"></div>
     <div class="blessing-modal__card">
       <button class="round-close blessing-modal__close" id="blessing-close" aria-label="关闭">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
       <div class="blessing-modal__icon">🎁</div>
-      <div class="eyebrow">A GIFT UNDER THE TREE</div>
+      <div class="eyebrow" id="blessing-eyebrow">A GIFT FOR YOU</div>
+      <div class="blessing-modal__gift-name" id="blessing-gift-name" hidden></div>
       <p class="blessing-modal__text" id="blessing-text">愿这个冬天，所有的美好都如约而至 ✦</p>
-      <div class="blessing-modal__actions">
+      <div class="blessing-modal__tracking" id="blessing-tracking-box" hidden>
+        <span id="blessing-tracking-text"></span>
+        <div style="display:flex;gap:6px;justify-content:center;margin-top:6px;">
+          <button class="diy-btn" id="blessing-copy-track" type="button">📋 复制单号</button>
+          <a class="diy-btn diy-btn--primary" id="blessing-query-track" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔍 查询物流</a>
+        </div>
+      </div>
+      <div class="blessing-modal__actions" id="blessing-actions">
+        <a class="diy-btn diy-btn--primary" id="blessing-product-link" href="#" target="_blank" rel="noopener noreferrer" hidden style="text-decoration:none;">🛍️ 打开礼物商品链接 ↗</a>
         <button class="diy-btn diy-btn--primary" id="blessing-next" type="button">再拆一条</button>
         <button class="diy-btn" id="blessing-customize" type="button">自定义文案</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 生成专属分享链接弹窗（私密隔离） ============ -->
+  <div class="dedication-editor" id="share-modal" role="dialog" aria-modal="true" aria-label="生成专属圣诞树分享">
+    <div class="dedication-editor__scrim" id="share-modal-scrim"></div>
+    <div class="dedication-editor__card" style="width:min(520px,92vw);">
+      <div class="dedication-editor__head">
+        <div>
+          <div class="eyebrow">Private Gift Share</div>
+          <h2>生成给 TA 的专属心意链接</h2>
+        </div>
+        <button class="round-close" id="share-modal-close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="dedication-editor__body" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="diy-empty-tip" style="margin:0;">
+          公共原网址永远保持干净空白，任何陌生人打开都不会看到你的私人礼物；<br>
+          你的树形、灯光、彩带、礼物名称、快递单号与商品链接会打包进下方<b>专属链接</b>中，发给 TA 即可专属拆盒。
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
+          <input class="diy-input" id="share-passcode" type="text" placeholder="可选：设置解锁暗号（留空则点开直达）">
+          <label class="diy-switch" style="white-space:nowrap;">
+            <input type="checkbox" id="share-include-photos" checked>
+            <span class="diy-switch__track"></span>
+            <span class="diy-switch__text">打包照片</span>
+          </label>
+        </div>
+        <button class="diy-btn diy-btn--primary" id="share-generate-btn" type="button" style="padding:9px 12px;">✨ 生成专属分享链接</button>
+        <div id="share-result-box" hidden style="display:flex;flex-direction:column;gap:8px;">
+          <textarea id="share-url-output" rows="3" readonly style="font-size:11px;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="diy-btn diy-btn--primary" id="share-copy-btn" type="button">📋 一键复制专属链接</button>
+            <button class="diy-btn" id="share-export-btn" type="button">📦 导出 .xmas 礼盒文件</button>
+            <span id="share-meta-info" style="font-size:11px;color:var(--ivory-faint);"></span>
+          </div>
+          <div id="share-qr-wrap" style="display:none;justify-content:center;padding:8px;background:#fff;border-radius:10px;width:max-content;margin:0 auto;"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px;">
+          <span style="font-size:11px;color:var(--ivory-faint);flex:1;">收到朋友发来的 .xmas 心意礼盒文件？</span>
+          <button class="diy-btn" id="share-import-btn" type="button">📥 导入 .xmas 礼盒</button>
+          <input type="file" id="share-import-file" accept=".xmas,.json" hidden>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 暗号解锁弹窗（当分享链接设置了暗号时显示） ============ -->
+  <div class="blessing-modal" id="unlock-modal" role="dialog" aria-modal="true" aria-label="输入暗号解锁圣诞树">
+    <div class="blessing-modal__scrim"></div>
+    <div class="blessing-modal__card">
+      <div class="blessing-modal__icon">🔐</div>
+      <div class="eyebrow">SECRET GIFT</div>
+      <p class="blessing-modal__text" style="margin:10px 0 14px;font-size:15px;">TA 为你准备了一棵加密圣诞树，输入你们的暗号拆开礼物吧</p>
+      <input class="diy-input" id="unlock-passcode-input" type="text" placeholder="输入解锁暗号…" style="margin-bottom:10px;text-align:center;">
+      <div class="blessing-modal__actions">
+        <button class="diy-btn diy-btn--primary" id="unlock-confirm-btn" type="button">拆开这棵树 ✦</button>
+        <button class="diy-btn" id="unlock-skip-btn" type="button">跳过，做我自己的树</button>
       </div>
     </div>
   </div>
@@ -511,7 +860,7 @@
         </button>
       </div>
       <div class="dedication-editor__body">
-        <label class="dedication-editor__label" for="blessing-editor-input">每行一条祝福（点击树下礼物盒时随机弹出）</label>
+        <label class="dedication-editor__label" for="blessing-editor-input">每行一条祝福（点击礼物盒时随机弹出）</label>
         <textarea id="blessing-editor-input" rows="7" placeholder="每行输入一条祝福文案…" spellcheck="false"></textarea>
         <div class="dedication-editor__meta">
           <span>支持任意条数 · 自动保存在本地</span>
@@ -547,7 +896,7 @@
         <p id="viewer-desc">有些光，只想与你一起收藏。</p>
       </div>
     </div>
-    <div class="photo-viewer__hint"><span></span>回忆会自己收起 · 3 秒后回到星光里<span></span></div>
+    <div class="photo-viewer__hint"><span></span>捏合空白处或点右上 × 关闭（可双指缩放照片）<span></span></div>
     <button class="photo-viewer__close" id="viewer-close" aria-label="关闭">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>

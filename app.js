@@ -1,5 +1,5 @@
 // ============================================================
-// app.js — MediaPipe 手势识别 + 模式切换 + 全维度 DIY 控制 + 全部 UI 交互
+// app.js — 隐身摄像头手势 + 手势完全替代鼠标 + 5-Tab 高自由度 DIY + 音乐联动
 // ============================================================
 import {
   bootScene,
@@ -11,19 +11,41 @@ import {
   setAtmosphereMode,
   setTreeStyle,
   setTrunkVisible,
+  setOrnamentsVisible,
   setTopperStyle,
   applyTreeStageTransform,
+  applyLightingSettings,
   setRibbonVisible,
   rebuildRibbon,
+  addCustomRibbon,
+  updateCustomRibbon,
+  removeCustomRibbon,
+  clearCustomRibbons,
+  syncCustomRibbonsFromState,
   addGift,
+  addGiftDecorCluster,
   updateGiftPosition,
   removeGift,
   clearGifts,
   syncGiftsFromState,
   setGiftsVisible,
+  raycastAtScreen,
+  clickAtScreen,
+  setHoveredObject,
+  rotateCameraByHand,
+  zoomCameraByHand,
 } from "./main.js";
 import { HandLandmarker, FilesetResolver } from "./vendor/mediapipe/vision_bundle.mjs";
-import { gesture, photos, appState, DEFAULT_BLESSINGS, bus, nextGiftId } from "./store.js";
+import {
+  gesture,
+  photos,
+  appState,
+  LIGHTING_PRESETS,
+  DEFAULT_BLESSINGS,
+  bus,
+  nextGiftId,
+  nextRibbonId,
+} from "./store.js";
 import {
   recognize,
   applyTakeover,
@@ -35,6 +57,16 @@ import {
   togglePreviewMode,
   config as learnConfig,
 } from "./gesture-learn.js";
+import { initMusic } from "./music.js";
+import {
+  createShareUrl,
+  getShareHashToken,
+  decodeShareToken,
+  applySharedPayload,
+  buildSharePayload,
+  extractSafeHttpUrl,
+} from "./share.js";
+import { generateQrSvg } from "./qr.js";
 
 console.log("✅ app.js loaded");
 
@@ -52,6 +84,9 @@ const els = {
   handCount: $("hand-count"),
   tracking: $("camera-tracking"),
   videoPlaceholder: $("video-placeholder"),
+  handCursor: $("hand-cursor"),
+  handCursorBadge: $("hand-cursor-badge"),
+  handCursorTip: $("hand-cursor-tip"),
   gesturePill: $("gesture-pill"),
   gestureTitle: $("gesture-title"),
   gestureSub: $("gesture-sub"),
@@ -62,6 +97,12 @@ const els = {
   fullscreen: $("fullscreen-btn"),
   atmosphereBtn: $("atmosphere-btn"),
   atmosphereBtnLabel: $("atmosphere-btn-label"),
+  treeRealityBtn: $("tree-reality-btn"),
+  treeRealityLabel: $("tree-reality-label"),
+  gestureGuideBtn: $("gesture-guide-btn"),
+  gestureGuideModal: $("gesture-guide-modal"),
+  gestureGuideScrim: $("gesture-guide-scrim"),
+  gestureGuideClose: $("gesture-guide-close"),
   placeBanner: $("place-banner"),
   placeBannerText: $("place-banner-text"),
   placeCancelBtn: $("place-cancel-btn"),
@@ -71,25 +112,56 @@ const els = {
   diyTabs: $("diy-tabs"),
   diyTreeStyles: $("diy-tree-styles"),
   diyTrunkToggle: $("diy-trunk-toggle"),
+  diyOrnamentsToggle: $("diy-ornaments-toggle"),
   diyTopperStyles: $("diy-topper-styles"),
   diyTreeReset: $("diy-tree-reset"),
   diyTreeX: $("diy-tree-x"), valTreeX: $("val-tree-x"),
   diyTreeY: $("diy-tree-y"), valTreeY: $("val-tree-y"),
   diyTreeScale: $("diy-tree-scale"), valTreeScale: $("val-tree-scale"),
   diyWind: $("diy-wind"), valWind: $("val-wind"),
+  diyWindDir: $("diy-wind-dir"),
   diyThemes: $("diy-themes"),
   diyCustomColors: $("diy-custom-colors"),
   diyColorPrimary: $("diy-color-primary"),
   diyColorGlow: $("diy-color-glow"),
   diyCustomSwatch: $("diy-custom-swatch"),
+  // 灯光 DIY
+  diyLightPresets: $("diy-light-presets"),
+  diyAuroraToggle: $("diy-aurora-toggle"),
+  diyOrbitLightsToggle: $("diy-orbit-lights-toggle"),
+  diyLightBg: $("diy-light-bg"),
+  diyLightKey: $("diy-light-key"),
+  diyLightRim: $("diy-light-rim"),
+  diyAuroraC1: $("diy-aurora-c1"),
+  diyAuroraC2: $("diy-aurora-c2"),
+  diySnowTint: $("diy-snow-tint"),
+  diyLightKeyInt: $("diy-light-key-int"), valKeyInt: $("val-key-int"),
+  diyLightRimInt: $("diy-light-rim-int"), valRimInt: $("val-rim-int"),
+  diyAuroraInt: $("diy-aurora-int"), valAuroraInt: $("val-aurora-int"),
   // 彩带 DIY
   diyRibbonToggle: $("diy-ribbon-toggle"),
   diyRibbonReset: $("diy-ribbon-reset"),
   diyRibStart: $("diy-rib-start"), valRibStart: $("val-rib-start"),
   diyRibEnd: $("diy-rib-end"), valRibEnd: $("val-rib-end"),
+  diyRibAng: $("diy-rib-ang"), valRibAng: $("val-rib-ang"),
   diyRibTurns: $("diy-rib-turns"), valRibTurns: $("val-rib-turns"),
   diyRibOffset: $("diy-rib-offset"), valRibOffset: $("val-rib-offset"),
   diyRibWidth: $("diy-rib-width"), valRibWidth: $("val-rib-width"),
+  diyRibThemeColor: $("diy-rib-theme-color"),
+  diyRibColor: $("diy-rib-color"),
+  diyRibDirBtn: $("diy-rib-dir-btn"),
+  diyCustomRibCount: $("diy-custom-rib-count"),
+  diyNewBowColor: $("diy-new-bow-color"),
+  diyBowAdd: $("diy-bow-add"),
+  diyBandAdd: $("diy-band-add"),
+  diyRibbonPlaceBtn: $("diy-ribbon-place-btn"),
+  diyBowClear: $("diy-bow-clear"),
+  diyCustomRibControls: $("diy-custom-rib-controls"),
+  diyCustomRibSelect: $("diy-custom-rib-select"),
+  diyCustomRibDel: $("diy-custom-rib-del"),
+  diyCribT: $("diy-crib-t"), valCribT: $("val-crib-t"),
+  diyCribAng: $("diy-crib-ang"), valCribAng: $("val-crib-ang"),
+  diyCribSize: $("diy-crib-size"), valCribSize: $("val-crib-size"),
   // 照片 DIY
   diyUploadBtn: $("diy-upload-btn"),
   diyClearPhotos: $("diy-clear-photos"),
@@ -108,17 +180,52 @@ const els = {
   diyEditBlessings: $("diy-edit-blessings"),
   diyGiftCount: $("diy-gift-count"),
   diyGiftColor: $("diy-gift-color"),
+  diyGiftAddTree: $("diy-gift-add-tree"),
   diyGiftAdd: $("diy-gift-add"),
   diyGiftPlaceBtn: $("diy-gift-place-btn"),
+  diyGiftCluster: $("diy-gift-cluster"),
   diyGiftClear: $("diy-gift-clear"),
   diyGiftEmpty: $("diy-gift-empty"),
   diyGiftControls: $("diy-gift-controls"),
   diyGiftSelect: $("diy-gift-select"),
   diyGiftDel: $("diy-gift-del"),
+  diyGiftMountSeg: $("diy-gift-mount-seg"),
+  diyGiftTreeSliders: $("diy-gift-tree-sliders"),
+  diyGiftGroundSliders: $("diy-gift-ground-sliders"),
+  diyGiftT: $("diy-gift-t"), valGiftT: $("val-gift-t"),
+  diyGiftAngle: $("diy-gift-angle"), valGiftAngle: $("val-gift-angle"),
+  diyGiftRad: $("diy-gift-rad"), valGiftRad: $("val-gift-rad"),
   diyGiftX: $("diy-gift-x"), valGiftX: $("val-gift-x"),
   diyGiftZ: $("diy-gift-z"), valGiftZ: $("val-gift-z"),
   diyGiftSize: $("diy-gift-size"), valGiftSize: $("val-gift-size"),
   diyGiftRot: $("diy-gift-rot"), valGiftRot: $("val-gift-rot"),
+  diyGiftSender: $("diy-gift-sender"),
+  diyGiftName: $("diy-gift-name"),
+  diyGiftMsg: $("diy-gift-msg"),
+  diyGiftTracking: $("diy-gift-tracking"),
+  diyGiftUrl: $("diy-gift-url"),
+  diyGiftShareBtn: $("diy-gift-share-btn"),
+  sharedBanner: $("shared-banner"),
+  sharedCreateMine: $("shared-create-mine"),
+  shareBtn: $("share-btn"),
+  shareModal: $("share-modal"),
+  shareModalScrim: $("share-modal-scrim"),
+  shareModalClose: $("share-modal-close"),
+  sharePasscode: $("share-passcode"),
+  shareIncludePhotos: $("share-include-photos"),
+  shareGenerateBtn: $("share-generate-btn"),
+  shareResultBox: $("share-result-box"),
+  shareUrlOutput: $("share-url-output"),
+  shareCopyBtn: $("share-copy-btn"),
+  shareExportBtn: $("share-export-btn"),
+  shareMetaInfo: $("share-meta-info"),
+  shareQrWrap: $("share-qr-wrap"),
+  shareImportBtn: $("share-import-btn"),
+  shareImportFile: $("share-import-file"),
+  unlockModal: $("unlock-modal"),
+  unlockPasscodeInput: $("unlock-passcode-input"),
+  unlockConfirmBtn: $("unlock-confirm-btn"),
+  unlockSkipBtn: $("unlock-skip-btn"),
   globalDropOverlay: $("global-drop-overlay"),
   // 回忆相册
   memoryBtn: $("memory-btn"),
@@ -136,7 +243,14 @@ const els = {
   blessingModal: $("blessing-modal"),
   blessingScrim: $("blessing-modal-scrim"),
   blessingClose: $("blessing-close"),
+  blessingEyebrow: $("blessing-eyebrow"),
+  blessingGiftName: $("blessing-gift-name"),
   blessingText: $("blessing-text"),
+  blessingTrackingBox: $("blessing-tracking-box"),
+  blessingTrackingText: $("blessing-tracking-text"),
+  blessingCopyTrack: $("blessing-copy-track"),
+  blessingQueryTrack: $("blessing-query-track"),
+  blessingProductLink: $("blessing-product-link"),
   blessingNext: $("blessing-next"),
   blessingCustomize: $("blessing-customize"),
   blessingEditor: $("blessing-editor"),
@@ -174,34 +288,49 @@ const els = {
   cinemaExit: $("cinema-exit"),
 };
 
-/* --------------------- DIY 本地持久化 (v2) --------------------- */
-const DIY_STORAGE_KEY = "xmas_diy_settings_v2";
+/* --------------------- DIY 本地持久化 (v3) --------------------- */
+const DIY_STORAGE_KEY = "xmas_diy_settings_v3";
 
 function loadDiySettings() {
+  if (getShareHashToken()) return; // 分享链接模式不读取本机私人缓存，实现完全隔离
   try {
-    const raw = localStorage.getItem(DIY_STORAGE_KEY);
+    const raw = localStorage.getItem(DIY_STORAGE_KEY) || localStorage.getItem("xmas_diy_settings_v2");
     if (!raw) return;
     const saved = JSON.parse(raw);
     if (["tiered", "real", "spiral"].includes(saved.treeStyle)) appState.treeStyle = saved.treeStyle;
     if (typeof saved.showTrunk === "boolean") appState.showTrunk = saved.showTrunk;
+    if (typeof saved.showOrnaments === "boolean") appState.showOrnaments = saved.showOrnaments;
     if (["star", "heart"].includes(saved.topperStyle)) appState.topperStyle = saved.topperStyle;
     if (typeof saved.treePosX === "number") appState.treePosX = saved.treePosX;
     if (typeof saved.treePosY === "number") appState.treePosY = saved.treePosY;
     if (typeof saved.treeScale === "number") appState.treeScale = saved.treeScale;
     if (typeof saved.windStrength === "number") appState.windStrength = saved.windStrength;
+    if (typeof saved.windDir === "string") appState.windDir = saved.windDir;
+    if (saved.lighting && typeof saved.lighting === "object") Object.assign(appState.lighting, saved.lighting);
     if (typeof saved.ribbon === "boolean") appState.ribbon = saved.ribbon;
-    if (saved.ribbonCfg && typeof saved.ribbonCfg === "object") {
-      Object.assign(appState.ribbonCfg, saved.ribbonCfg);
+    if (saved.ribbonCfg && typeof saved.ribbonCfg === "object") Object.assign(appState.ribbonCfg, saved.ribbonCfg);
+    if (Array.isArray(saved.customRibbons)) {
+      appState.customRibbons = saved.customRibbons.map(r => ({ ...r, id: nextRibbonId() }));
+      appState.selectedRibbonId = appState.customRibbons[0]?.id ?? null;
     }
     if (typeof saved.giftsVisible === "boolean") appState.giftsVisible = saved.giftsVisible;
     if (Array.isArray(saved.gifts)) {
       appState.gifts = saved.gifts.map(g => ({
         id: nextGiftId(),
+        mount: g.mount === "tree" ? "tree" : "ground",
         x: Number(g.x) || 0,
         z: Number(g.z) || 3,
+        t: Number(g.t) || 0.4,
+        angle: Number(g.angle) || 0,
+        radiusOffset: Number(g.radiusOffset ?? 0.12),
         size: Number(g.size) || 1,
         rotY: Number(g.rotY) || 0,
         color: g.color || "red",
+        sender: String(g.sender || ""),
+        giftName: String(g.giftName || ""),
+        message: String(g.message || ""),
+        trackingNo: String(g.trackingNo || ""),
+        productUrl: String(g.productUrl || ""),
       }));
       appState.selectedGiftId = appState.gifts[0]?.id ?? null;
     }
@@ -217,19 +346,26 @@ function loadDiySettings() {
 }
 
 function saveDiySettings() {
+  if (appState.isSharedView) return; // 查看他人分享时绝不覆盖访问者本地存储
   try {
     localStorage.setItem(DIY_STORAGE_KEY, JSON.stringify({
       treeStyle: appState.treeStyle,
       showTrunk: appState.showTrunk,
+      showOrnaments: appState.showOrnaments,
       topperStyle: appState.topperStyle,
       treePosX: appState.treePosX,
       treePosY: appState.treePosY,
       treeScale: appState.treeScale,
       windStrength: appState.windStrength,
+      windDir: appState.windDir,
+      lighting: appState.lighting,
       ribbon: appState.ribbon,
       ribbonCfg: appState.ribbonCfg,
+      customRibbons: appState.customRibbons.map(({ kind, t, angle, radiusOffset, size, color, tilt }) => ({ kind, t, angle, radiusOffset, size, color, tilt })),
       giftsVisible: appState.giftsVisible,
-      gifts: appState.gifts.map(({ x, z, size, rotY, color }) => ({ x, z, size, rotY, color })),
+      gifts: appState.gifts.map(({ mount, x, z, t, angle, radiusOffset, size, rotY, color, sender, giftName, message, trackingNo, productUrl }) => ({
+        mount, x, z, t, angle, radiusOffset, size, rotY, color, sender, giftName, message, trackingNo, productUrl,
+      })),
       theme: appState.theme,
       customPrimary: appState.customPrimary,
       customGlow: appState.customGlow,
@@ -254,17 +390,19 @@ const trailCtx = els.trail.getContext("2d");
 
 const pinchStates = [false, false];
 const pointStates = [false, false];
+const twoFingerStates = [false, false];
 const okStates = [false, false];
 const fistStates = [false, false];
 const openStates = [false, false];
-const HYST_HOLD_MS = 160;
+const HYST_HOLD_MS = 140;
 const pinchSince = [0, 0];
 const pointSince = [0, 0];
+const twoFingerSince = [0, 0];
 const okSince = [0, 0];
 let okDwellFrames = 0;
 
-let viewerState = { open: false, id: null, anim: null, capAnim: null, closeAnim: null };
-let viewerAutoCloseTimer = null;
+let viewerState = { open: false, id: null };
+let viewerZoom = 1.0;
 let wishAnimating = false;
 let lastWishIndex = -1;
 
@@ -279,8 +417,20 @@ let okPrev = false;
 let okCooldownUntil = 0;
 let currentLandmarks = [];
 let leadHandIdx = 0;
-let trackingVisible = true;
 let atmoHandWakeFrames = 0;
+
+// 虚拟手势鼠标运行时状态
+let smoothCursorX = 0.5;
+let smoothCursorY = 0.5;
+let prevPinchDown = false;
+let pinchStartTime = 0;
+let pinchStartX = 0;
+let pinchStartY = 0;
+let pinchDragMode = null; // null | "slider" | "scroll" | "scene"
+let pinchDragEl = null;
+let prevTwoFingerY = null;
+let prevTwoHandSpan = null;
+let lastHoveredDomEl = null;
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -291,11 +441,13 @@ const now = () => performance.now();
 function clearGestureRuntimeState() {
   pinchStates[0] = pinchStates[1] = false;
   pointStates[0] = pointStates[1] = false;
+  twoFingerStates[0] = twoFingerStates[1] = false;
   okStates[0] = okStates[1] = false;
   fistStates[0] = fistStates[1] = false;
   openStates[0] = openStates[1] = false;
   pinchSince[0] = pinchSince[1] = 0;
   pointSince[0] = pointSince[1] = 0;
+  twoFingerSince[0] = twoFingerSince[1] = 0;
   okSince[0] = okSince[1] = 0;
   okDwellFrames = 0;
   okPrev = false;
@@ -304,6 +456,11 @@ function clearGestureRuntimeState() {
   lastPalmAngleTime = 0;
   prevPalmX = null;
   prevPalmY = null;
+  prevPinchDown = false;
+  pinchDragMode = null;
+  pinchDragEl = null;
+  prevTwoFingerY = null;
+  prevTwoHandSpan = null;
   smoothSpin = 0;
   smoothOpenness = 0;
   smoothScale = 1;
@@ -317,10 +474,16 @@ function clearGestureRuntimeState() {
   gesture.palmDY = 0;
   gesture.pinch = false;
   gesture.point = false;
+  gesture.twoFinger = false;
+  gesture.cursorActive = false;
+  gesture.pinchDragging = false;
   gesture.ok = false;
   gesture.palmPath = [];
   gesture.pathActive = false;
   gesture.mode = "idle";
+  clearHoverDom();
+  setHoveredObject(null, null);
+  els.handCursor.classList.remove("is-active", "is-pinch", "is-zoom");
 }
 
 function resetGestureState() {
@@ -354,7 +517,6 @@ window.addEventListener("keydown", (e) => {
     const p = ensureDebugPanel();
     p.style.display = debugOn ? "block" : "none";
   }
-  if (e.key === "v" || e.key === "V") trackingVisible = !trackingVisible;
   if (e.key === "r" || e.key === "R") resetGestureState();
   if (e.key === "p" || e.key === "P") {
     const on = togglePreviewMode();
@@ -363,10 +525,6 @@ window.addEventListener("keydown", (e) => {
 });
 
 bus.on("ui:reset-gesture", clearGestureRuntimeState);
-function renderDebug(text) {
-  if (!debugOn) return;
-  ensureDebugPanel().textContent = text;
-}
 
 /* ============================================================
    一、Toast
@@ -383,8 +541,8 @@ bus.on("ui:toast", ({ msg, dur }) => showToast(msg, dur));
 /* ============================================================
    一·五、题字（To: xxx）
    ============================================================ */
-const DEDICATION_KEY = "xmas-dedication-v1";
-let dedicationText = "亲爱的";
+const DEDICATION_KEY = "xmas-dedication-v2";
+let dedicationText = "";
 
 function fitName(el, text) {
   const chars = [...(text || "")];
@@ -450,8 +608,8 @@ window.addEventListener("resize", () => {
   if (els.dedicationEditor.classList.contains("is-open")) fitName(els.dedicationPreviewName, els.dedicationInput.value);
 });
 (() => {
-  let saved = "亲爱的";
-  try { saved = localStorage.getItem(DEDICATION_KEY) ?? "亲爱的"; } catch (e) {}
+  let saved = "";
+  try { saved = localStorage.getItem(DEDICATION_KEY) ?? ""; } catch (e) {}
   applyDedication(saved);
 })();
 
@@ -492,14 +650,8 @@ function ensureHandModel() {
 }
 
 /* ============================================================
-   三、默认内置手势分类（开箱即用，几何判据 + 迟滞防抖）
+   三、手势分类器（含食指光标、捏合点击/拖拽、双指比耶缩放、张开/握拳/旋掌/OK）
    ============================================================ */
-const CONNECTIONS = [
-  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
-  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
-  [13,17],[17,18],[18,19],[19,20],[0,17],
-];
-
 function angleAt(a, b, c) {
   const v1x = a.x - b.x, v1y = a.y - b.y;
   const v2x = c.x - b.x, v2y = c.y - b.y;
@@ -524,50 +676,61 @@ function classifyHand(lm, handIdx) {
     total += e;
   }
   const openness = total / 4;
-  const idx = exts[0];
-  const othersMax = Math.max(exts[1], exts[2], exts[3]);
-  const othersAvg = (exts[1] + exts[2] + exts[3]) / 3;
+  const idx = exts[0], mid = exts[1], ring = exts[2], pinky = exts[3];
+  const othersMax = Math.max(mid, ring, pinky);
+  const othersAvg = (mid + ring + pinky) / 3;
   const indexBend = angleAt(lm[5], lm[6], lm[8]);
   const tipD = [8, 12, 16, 20].map((i) => dist2(lm[i], wrist));
   const indexReach = tipD[0] / ((tipD[1] + tipD[2] + tipD[3]) / 3 + 1e-6);
   const pinchRatio = dist2(lm[4], lm[8]) / scale;
-  const fingersCurled = othersAvg < 0.34;
   const tHand = performance.now();
 
   const wasFist = fistStates[handIdx];
-  const fist = wasFist ? openness < 0.36 : openness < 0.28;
+  const fist = wasFist ? openness < 0.36 : openness < 0.27;
   fistStates[handIdx] = fist;
 
   const wasOpen = openStates[handIdx];
-  const open = wasOpen ? openness > 0.42 : openness > 0.52;
+  const open = wasOpen ? (openness > 0.48 && idx > 0.45 && mid > 0.45 && ring > 0.42) : (openness > 0.58 && ring > 0.45 && pinky > 0.40);
   openStates[handIdx] = open;
 
+  // 捏合：拇指指尖(4)靠近食指指尖(8)，且中指/无名指/小指未完全握紧成拳
   const wasPinch = pinchStates[handIdx];
-  const pinchStrict = pinchRatio < 0.38;
-  let pinch = wasPinch ? pinchRatio < 0.55 : pinchStrict;
+  const pinchStrict = pinchRatio < 0.36;
+  let pinch = wasPinch ? pinchRatio < 0.52 : pinchStrict;
   if (pinchStrict) pinchSince[handIdx] = tHand;
   else if (wasPinch && tHand - pinchSince[handIdx] > HYST_HOLD_MS) pinch = false;
-  if (fingersCurled) pinch = false;
+  if (othersAvg < 0.22 && openness < 0.24) pinch = false;
   pinchStates[handIdx] = pinch;
 
-  const ringClosed = pinchRatio < 0.58;
-  const threeFingersUp = exts[1] > 0.48 && exts[2] > 0.48 && exts[3] > 0.48;
+  // OK：拇指+食指捏合同时中指、无名指、小指全部伸直
+  const ringClosed = pinchRatio < 0.56;
+  const threeFingersUp = mid > 0.55 && ring > 0.55 && pinky > 0.52;
   const wasOk = okStates[handIdx];
   const okStrict = ringClosed && threeFingersUp;
-  const okLoose = pinchRatio < 0.7 && exts[1] > 0.4 && exts[2] > 0.4 && exts[3] > 0.4;
+  const okLoose = pinchRatio < 0.68 && mid > 0.46 && ring > 0.46 && pinky > 0.44;
   let ok = wasOk ? okLoose : okStrict;
   if (okStrict) okSince[handIdx] = tHand;
   else if (wasOk && tHand - okSince[handIdx] > HYST_HOLD_MS) ok = false;
 
+  // ✌️ 双指比耶缩放：食指+中指伸直，无名指+小指弯曲
+  const wasTwo = twoFingerStates[handIdx];
+  const twoOk = idx > 0.58 && mid > 0.58 && ring < 0.38 && pinky < 0.38 && !pinch && !ok;
+  const twoKeep = idx > 0.48 && mid > 0.48 && ring < 0.45 && pinky < 0.45 && !pinch && !ok;
+  let twoFinger = wasTwo ? twoKeep : twoOk;
+  if (twoOk) twoFingerSince[handIdx] = tHand;
+  else if (wasTwo && tHand - twoFingerSince[handIdx] > HYST_HOLD_MS) twoFinger = false;
+  twoFingerStates[handIdx] = twoFinger;
+
+  // 👆 单指食指光标：食指伸直，其余三指明显弯曲
   const wasPoint = pointStates[handIdx];
-  const pointOk = indexBend > 145 && indexReach > 1.22 && idx > othersMax + 0.06;
-  const pointKeep = indexBend > 132 && indexReach > 1.14 && idx > othersMax + 0.02;
+  const pointOk = !twoFinger && indexBend > 142 && indexReach > 1.22 && idx > othersMax + 0.08;
+  const pointKeep = !twoFinger && indexBend > 128 && indexReach > 1.12 && idx > othersMax + 0.03;
   let point = wasPoint ? pointKeep : pointOk;
   if (pointOk) pointSince[handIdx] = tHand;
   else if (wasPoint && tHand - pointSince[handIdx] > HYST_HOLD_MS) point = false;
   pointStates[handIdx] = point;
 
-  if (ok) { point = false; pinch = false; }
+  if (ok) { point = false; pinch = false; twoFinger = false; }
   okStates[handIdx] = ok;
 
   const cx = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
@@ -582,7 +745,7 @@ function classifyHand(lm, handIdx) {
   while (diff < -Math.PI) diff += Math.PI * 2;
 
   return {
-    openness, fist, open, pinch, point, ok, palmAngle: angleH + diff * 0.5, exts, pinchRatio,
+    openness, fist, open, pinch, point, twoFinger, ok, palmAngle: angleH + diff * 0.5, exts, pinchRatio,
     palm: { x: cx, y: cy },
     pinchPoint: { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 },
     index: { x: lm[8].x, y: lm[8].y },
@@ -602,6 +765,9 @@ function updateGesture(results) {
     gesture.openness = smoothOpenness;
     gesture.pinch = false;
     gesture.point = false;
+    gesture.twoFinger = false;
+    gesture.cursorActive = false;
+    gesture.pinchDragging = false;
     gesture.scale = smoothScale;
     gesture.spin = smoothSpin;
     gesture.palmDX = 0;
@@ -612,8 +778,11 @@ function updateGesture(results) {
     lastPalmAngle = null;
     prevPalmX = null;
     prevPalmY = null;
+    prevTwoFingerY = null;
+    prevTwoHandSpan = null;
     pointStates[0] = pointStates[1] = false;
     pinchStates[0] = pinchStates[1] = false;
+    twoFingerStates[0] = twoFingerStates[1] = false;
     okStates[0] = okStates[1] = false;
     fistStates[0] = fistStates[1] = false;
     openStates[0] = openStates[1] = false;
@@ -624,7 +793,7 @@ function updateGesture(results) {
 
   const hs = list.map((lm, i) => classifyHand(lm, i));
   for (let i = hs.length; i < 2; i++) {
-    pinchStates[i] = pointStates[i] = okStates[i] = fistStates[i] = openStates[i] = false;
+    pinchStates[i] = pointStates[i] = twoFingerStates[i] = okStates[i] = fistStates[i] = openStates[i] = false;
   }
 
   const rawOpenness = hs.reduce((s, h) => s + h.openness, 0) / hs.length;
@@ -632,13 +801,14 @@ function updateGesture(results) {
   gesture.openness = smoothOpenness;
 
   const okNow = hs.some(h => h.ok);
-  gesture.pinch = hs.some(h => h.pinch) && !okNow;
-  gesture.point = hs.some(h => h.point) && !okNow;
+  gesture.twoFinger = hs.some(h => h.twoFinger) && !okNow;
+  gesture.pinch = hs.some(h => h.pinch) && !okNow && !gesture.twoFinger;
+  gesture.point = hs.some(h => h.point) && !okNow && !gesture.twoFinger;
   gesture.ok = okNow;
 
   if (okNow) okDwellFrames++;
   else okDwellFrames = 0;
-  const okStable = okDwellFrames >= 3;
+  const okStable = okDwellFrames >= 4;
 
   const tOk = now();
   const mlDriving = learnConfig.takeover && !learnConfig.previewMode && (gesture.mlConfidence >= 0.42);
@@ -648,8 +818,7 @@ function updateGesture(results) {
   }
   okPrev = okStable;
 
-  let pointerIdx = hs.findIndex(h => h.point);
-  if (pointerIdx < 0) pointerIdx = hs.findIndex(h => h.pinch);
+  let pointerIdx = hs.findIndex(h => h.point || h.pinch || h.twoFinger);
   if (pointerIdx < 0) pointerIdx = 0;
   leadHandIdx = pointerIdx;
   const pointer = hs[pointerIdx] || hs[0];
@@ -670,13 +839,13 @@ function updateGesture(results) {
       spinActive = Math.abs(rawSpin) > 0;
     } else smoothSpin *= 0.82;
   }
-  const indexLeading = gesture.point || gesture.pinch || gesture.ok;
-  if (indexLeading) { smoothSpin = 0; spinActive = false; }
+  const cursorLeading = gesture.point || gesture.pinch || gesture.twoFinger || gesture.ok;
+  if (cursorLeading) { smoothSpin = 0; spinActive = false; }
   if (!spinActive) smoothSpin *= 0.94;
   lastPalmAngle = pa;
   lastPalmAngleTime = tNow;
   gesture.spin = smoothSpin;
-  gesture.spinActive = Math.abs(smoothSpin) > 0.1 && !indexLeading;
+  gesture.spinActive = Math.abs(smoothSpin) > 0.1 && !cursorLeading;
   if (!gesture.spinActive) gesture.spin = 0;
 
   const mx = (p) => 1 - p.x;
@@ -706,9 +875,15 @@ function updateGesture(results) {
   let rawScale;
   if (hs.length >= 2) {
     const span = dist2(hs[0].palm, hs[1].palm);
-    rawScale = lerp(0.72, 1.62, smoothstep(0.12, 0.68, span));
+    rawScale = lerp(0.75, 1.5, smoothstep(0.12, 0.68, span));
+    if (prevTwoHandSpan !== null && !gesture.point && !gesture.pinch) {
+      const ds = span - prevTwoHandSpan;
+      if (Math.abs(ds) > 0.004) zoomCameraByHand(ds * 3.5);
+    }
+    prevTwoHandSpan = span;
   } else {
-    rawScale = 0.84 + 0.34 * gesture.openness;
+    prevTwoHandSpan = null;
+    rawScale = 0.86 + 0.28 * gesture.openness;
   }
   smoothScale += (rawScale - smoothScale) * 0.18;
   gesture.scale = smoothScale;
@@ -721,8 +896,9 @@ function updateGesture(results) {
 
   const isFist = hs.every(h => h.fist);
   gesture.mode = gesture.ok ? "ok"
-    : gesture.point ? "point"
+    : gesture.twoFinger ? "zoom"
     : gesture.pinch ? "pinch"
+    : gesture.point ? "point"
     : gesture.spinActive ? "spin"
     : isFist || gesture.openness < 0.32 ? "fist"
     : "open";
@@ -731,33 +907,240 @@ function updateGesture(results) {
 }
 
 /* ============================================================
-   四、2D 绘制
+   三·五、虚拟手势鼠标（完全替代鼠标：移动/悬停/单击/拖拽/滚轮缩放）
    ============================================================ */
-function drawOverlay(landmarksList) {
-  const w = els.overlay.width, h = els.overlay.height;
-  overlayCtx.clearRect(0, 0, w, h);
-  const accent = gesture.pinch ? "#ffe6a8" : gesture.point ? "#bfe9d3" : "#f0d9a6";
-  landmarksList.forEach((lm) => {
-    overlayCtx.strokeStyle = accent;
-    overlayCtx.globalAlpha = 0.85;
-    overlayCtx.lineWidth = Math.max(2, w / 420);
-    overlayCtx.lineCap = "round";
-    for (const [a, b] of CONNECTIONS) {
-      overlayCtx.beginPath();
-      overlayCtx.moveTo(lm[a].x * w, lm[a].y * h);
-      overlayCtx.lineTo(lm[b].x * w, lm[b].y * h);
-      overlayCtx.stroke();
-    }
-    for (const p of lm) {
-      overlayCtx.beginPath();
-      overlayCtx.arc(p.x * w, p.y * h, Math.max(2.4, w / 340), 0, Math.PI * 2);
-      overlayCtx.fillStyle = "rgba(255,232,184,0.9)";
-      overlayCtx.fill();
-    }
-    overlayCtx.globalAlpha = 1;
-  });
+function clearHoverDom() {
+  if (lastHoveredDomEl) {
+    lastHoveredDomEl.classList.remove("hand-hover");
+    lastHoveredDomEl = null;
+  }
 }
 
+function getInteractiveDomAt(cx, cy) {
+  const el = document.elementFromPoint(cx, cy);
+  if (!el || el === els.sceneCanvas) return null;
+  return el.closest("button, a, input, select, textarea, label, .memory-card, .diy-tab, .diy-seg-btn, .diy-theme-btn, .music-mini__info, .music-track");
+}
+
+function dispatchDomClick(el, cx, cy) {
+  if (!el) return;
+  el.focus?.({ preventScroll: true });
+  if (el.tagName === "SELECT") {
+    // 捏合点击下拉框时循环切换到下一项，方便纯手势切换音乐/风向/照片/礼物
+    if (el.options.length > 0) {
+      el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      showToast(`已切换：${el.options[el.selectedIndex].text}`, 1400);
+    }
+    return;
+  }
+  const evOpts = { bubbles: true, cancelable: true, clientX: cx, clientY: cy };
+  el.dispatchEvent(new MouseEvent("pointerdown", evOpts));
+  el.dispatchEvent(new MouseEvent("mousedown", evOpts));
+  el.dispatchEvent(new MouseEvent("pointerup", evOpts));
+  el.dispatchEvent(new MouseEvent("mouseup", evOpts));
+  el.click();
+}
+
+function applySliderAtX(input, cx) {
+  const rect = input.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 1);
+  const step = Number(input.step || 0.01);
+  const ratio = clamp((cx - rect.left) / rect.width, 0, 1);
+  let val = min + ratio * (max - min);
+  if (step > 0) val = Math.round(val / step) * step;
+  input.value = String(clamp(val, min, max));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function processHandMouse() {
+  if (!appState.cameraOn || !gesture.handPresent) {
+    gesture.cursorActive = false;
+    prevPinchDown = false;
+    pinchDragMode = null;
+    prevTwoFingerY = null;
+    clearHoverDom();
+    setHoveredObject(null, null);
+    els.handCursor.classList.remove("is-active", "is-pinch", "is-zoom");
+    return;
+  }
+
+  // 1) ✌️ 双指比耶缩放（等效鼠标滚轮放大 / 缩小）
+  if (gesture.twoFinger) {
+    els.handCursor.classList.add("is-active", "is-zoom");
+    els.handCursor.classList.remove("is-pinch");
+    els.handCursorBadge.textContent = "✌️ 缩放";
+    els.handCursorTip.hidden = false;
+    els.handCursorTip.textContent = viewerState.open ? "上下移动放大/缩小照片" : "上推放大 · 下拉缩小";
+
+    const curY = gesture.indexY;
+    if (prevTwoFingerY !== null) {
+      const dy = prevTwoFingerY - curY; // 向上推 dy > 0 -> 放大
+      if (Math.abs(dy) > 0.002) {
+        if (viewerState.open) {
+          viewerZoom = clamp(viewerZoom + dy * 3.0, 0.6, 2.2);
+          els.viewerCard.style.transform = `scale(${viewerZoom.toFixed(3)})`;
+        } else {
+          zoomCameraByHand(dy * 4.5);
+        }
+      }
+    }
+    prevTwoFingerY = curY;
+    prevPinchDown = false;
+    pinchDragMode = null;
+    return;
+  }
+  prevTwoFingerY = null;
+  els.handCursor.classList.remove("is-zoom");
+
+  // 2) 光标激活条件：食指指向 OR 捏合中
+  const active = gesture.point || gesture.pinch;
+  gesture.cursorActive = active;
+  if (!active) {
+    prevPinchDown = false;
+    pinchDragMode = null;
+    pinchDragEl = null;
+    clearHoverDom();
+    setHoveredObject(null, null);
+    els.handCursor.classList.remove("is-active", "is-pinch");
+    return;
+  }
+
+  // 将原始指尖位置略作边缘扩展，让手指轻松够到屏幕四角按钮
+  const rawX = clamp((gesture.indexX - 0.1) / 0.8, 0.01, 0.99);
+  const rawY = clamp((gesture.indexY - 0.1) / 0.8, 0.01, 0.99);
+
+  // 捏合瞬间（前 140ms 未拖动时）锁定光标，防止拇指合拢时指尖微抖偏离目标
+  const tNow = now();
+  const pinchNow = gesture.pinch;
+  if (pinchNow && !prevPinchDown) {
+    pinchStartTime = tNow;
+    pinchStartX = smoothCursorX * window.innerWidth;
+    pinchStartY = smoothCursorY * window.innerHeight;
+    pinchDragMode = null;
+    pinchDragEl = null;
+
+    const hitEl = getInteractiveDomAt(pinchStartX, pinchStartY);
+    if (hitEl && hitEl.tagName === "INPUT" && hitEl.type === "range") {
+      pinchDragMode = "slider";
+      pinchDragEl = hitEl;
+    } else if (hitEl) {
+      const scrollable = hitEl.closest(".diy-panel__body, .music-track-list, .memory-panel__body");
+      if (scrollable) {
+        pinchDragMode = "scroll";
+        pinchDragEl = scrollable;
+      }
+    } else {
+      const rawDom = document.elementFromPoint(pinchStartX, pinchStartY);
+      if (!rawDom || rawDom === els.sceneCanvas) {
+        pinchDragMode = "scene";
+      }
+    }
+  }
+
+  const lockingOnClick = pinchNow && (tNow - pinchStartTime < 140) && !gesture.pinchDragging;
+  if (!lockingOnClick) {
+    const smoothRate = pinchNow ? 0.28 : 0.36;
+    smoothCursorX = lerp(smoothCursorX, rawX, smoothRate);
+    smoothCursorY = lerp(smoothCursorY, rawY, smoothRate);
+  }
+  gesture.cursorX = smoothCursorX;
+  gesture.cursorY = smoothCursorY;
+
+  const cx = smoothCursorX * window.innerWidth;
+  const cy = smoothCursorY * window.innerHeight;
+  els.handCursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+  els.handCursor.classList.add("is-active");
+  els.handCursor.classList.toggle("is-pinch", pinchNow);
+
+  // 3) 悬停检测（DOM 控件 + 3D 树上照片与礼物）
+  const domTarget = getInteractiveDomAt(cx, cy);
+  if (domTarget) {
+    if (lastHoveredDomEl !== domTarget) {
+      clearHoverDom();
+      lastHoveredDomEl = domTarget;
+      domTarget.classList.add("hand-hover");
+    }
+    setHoveredObject(null, null);
+    const labelText = (domTarget.getAttribute("aria-label") || domTarget.getAttribute("title") || domTarget.textContent || "").trim().slice(0, 18);
+    els.handCursorBadge.textContent = pinchNow ? "🤏 点击/拖拽" : "👆 光标";
+    els.handCursorTip.hidden = !labelText;
+    els.handCursorTip.textContent = labelText;
+  } else {
+    clearHoverDom();
+    const rawDom = document.elementFromPoint(cx, cy);
+    if (!rawDom || rawDom === els.sceneCanvas) {
+      const hit3d = raycastAtScreen(cx, cy);
+      if (hit3d) {
+        setHoveredObject(hit3d.type, hit3d.id);
+        els.handCursorBadge.textContent = pinchNow ? "🤏 点开" : "👆 瞄准";
+        els.handCursorTip.hidden = false;
+        els.handCursorTip.textContent = hit3d.label;
+      } else {
+        setHoveredObject(null, null);
+        els.handCursorBadge.textContent = pinchNow ? "🤏 拖转视角" : "👆 光标";
+        els.handCursorTip.hidden = !appState.placeMode;
+        if (appState.placeMode) els.handCursorTip.textContent = "轻捏放置到这里";
+      }
+    } else {
+      setHoveredObject(null, null);
+      els.handCursorBadge.textContent = pinchNow ? "🤏 点击" : "👆 光标";
+      els.handCursorTip.hidden = true;
+    }
+  }
+
+  // 4) 捏住不放拖拽（滑块 / 滚动列表 / 3D 场景旋转）
+  if (pinchNow) {
+    const travel = Math.hypot(cx - pinchStartX, cy - pinchStartY);
+    if (travel > 16 || gesture.pinchDragging) {
+      gesture.pinchDragging = true;
+      const dx = (cx - (els.handCursor._lastDragX ?? cx));
+      const dy = (cy - (els.handCursor._lastDragY ?? cy));
+      if (pinchDragMode === "slider" && pinchDragEl) {
+        applySliderAtX(pinchDragEl, cx);
+      } else if (pinchDragMode === "scroll" && pinchDragEl) {
+        pinchDragEl.scrollTop -= dy * 1.4;
+      } else if (pinchDragMode === "scene") {
+        rotateCameraByHand(dx / window.innerWidth, dy / window.innerHeight);
+      }
+    }
+    els.handCursor._lastDragX = cx;
+    els.handCursor._lastDragY = cy;
+  } else {
+    // 5) 捏合松开：若未发生长距离拖拽，则触发精确左键单击！
+    if (prevPinchDown && !gesture.pinchDragging) {
+      const clickX = pinchStartX;
+      const clickY = pinchStartY;
+      const clickDom = getInteractiveDomAt(clickX, clickY);
+      if (clickDom) {
+        dispatchDomClick(clickDom, clickX, clickY);
+      } else {
+        const rawEl = document.elementFromPoint(clickX, clickY);
+        if (viewerState.open && rawEl?.classList.contains("photo-viewer__backdrop")) {
+          closeViewer();
+        } else if (!rawEl || rawEl === els.sceneCanvas) {
+          clickAtScreen(clickX, clickY);
+        } else {
+          rawEl.click?.();
+        }
+      }
+    }
+    gesture.pinchDragging = false;
+    pinchDragMode = null;
+    pinchDragEl = null;
+    els.handCursor._lastDragX = null;
+    els.handCursor._lastDragY = null;
+  }
+
+  prevPinchDown = pinchNow;
+}
+
+/* ============================================================
+   四、2D 轨迹光带
+   ============================================================ */
 function resizeTrail() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   els.trail.width = Math.floor(window.innerWidth * dpr);
@@ -778,13 +1161,13 @@ function drawTrail() {
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1], b = path[i];
       const age = clamp((now() - b.t) / 1400);
-      const alpha = (1 - age) * 0.5;
+      const alpha = (1 - age) * 0.42;
       if (alpha <= 0) continue;
       trailCtx.beginPath();
       trailCtx.moveTo(a.x * W, a.y * H);
       trailCtx.lineTo(b.x * W, b.y * H);
       trailCtx.strokeStyle = `rgba(255,220,150,${alpha})`;
-      trailCtx.lineWidth = (1 - age) * 5 + 1;
+      trailCtx.lineWidth = (1 - age) * 4 + 1;
       trailCtx.lineCap = "round";
       trailCtx.stroke();
     }
@@ -796,27 +1179,25 @@ function drawTrail() {
    ============================================================ */
 function updateHUD() {
   const label = {
-    idle: ["等待手势", "伸出手掌，左右/上下移动即可转树", 0.15],
-    fist: ["握拳 · 聚合", "星光收拢，化作一棵圣诞树", 1 - gesture.openness],
-    open: ["张开 · 旋转绽放", "移动手掌可上下左右转树，开合可缩放", gesture.openness],
-    pinch: ["捏合 · 悬浮", "星光悬停散开，看着这棵树", 0.9],
-    spin: ["旋掌 · 转动", "顺 / 逆时针转动手掌，让树旋转", 0.7],
-    point: ["指尖 · 牵引", "食指牵引星光，让光随笔尖流动", 1],
-    ok: ["OK · 心愿", "星光四散，一句只给你的话", 1],
+    idle: ["等待手势（已隐藏人物镜头）", "伸出食指移动光标 · 捏合点开照片或按钮", 0.15],
+    point: ["👆 食指光标", "悬停瞄准照片、礼物或任意界面按钮", 0.85],
+    pinch: ["🤏 捏合点击 / 拖拽", "轻捏点击 · 捏住移动可 360° 旋转视角或拉滑块", 0.95],
+    zoom: ["✌️ 双指缩放", "上下移动手掌，像鼠标滚轮一样放大缩小", 0.9],
+    fist: ["✊ 握拳聚合", "星光收拢，化作一棵圣诞树", 1 - gesture.openness],
+    open: ["🖐️ 五指散开", "粒子、照片与礼物在星海里舒展", gesture.openness],
+    spin: ["🔄 旋掌转动", "顺 / 逆时针转动手掌，让树旋转", 0.7],
+    ok: ["👌 OK · 心愿", "星光四散，一句只给你的话", 1],
   }[gesture.mode] || ["等待手势", "", 0.2];
 
   els.gestureTitle.textContent = label[0];
   els.gestureSub.textContent = label[1];
   els.gestureMeter.style.transform = `scaleX(${clamp(label[2], 0.08, 1)})`;
 
-  const dockMode = gesture.mode === "pinch" ? "point" : gesture.mode;
   els.gestureDock.querySelectorAll(".gesture-item").forEach(item => {
-    item.classList.toggle("is-active", item.dataset.gesture === dockMode);
+    item.classList.toggle("is-active", item.dataset.gesture === gesture.mode);
   });
 
   els.handCount.textContent = gesture.handCount + " / 2";
-  els.cameraPanel.classList.toggle("is-tracking", gesture.handPresent);
-  els.videoPlaceholder.style.opacity = gesture.handPresent ? "0" : "1";
 }
 
 const WISHES = [
@@ -876,24 +1257,23 @@ function watchOkPulse() {
 function openViewer(rec) {
   if (!rec) return;
   if (viewerState.open && viewerState.id === rec.id) return;
-  closeViewer(true);
+  closeViewer();
+  viewerZoom = 1.0;
+  els.viewerCard.style.transform = "";
   els.viewerImage.src = rec.src;
   els.viewerTitle.textContent = rec.caption || "圣诞回忆";
   els.viewerDesc.textContent = "有些光，只想与你一起收藏。";
   els.viewer.classList.add("is-open");
   root.classList.add("viewer-open");
-  viewerState = { open: true, id: rec.id, anim: null, capAnim: null, closeAnim: null };
+  viewerState = { open: true, id: rec.id };
   highlightPhoto(rec.id, true);
-  clearTimeout(viewerAutoCloseTimer);
-  viewerAutoCloseTimer = setTimeout(() => {
-    if (viewerState.open && viewerState.id === rec.id) closeViewer();
-  }, 3000);
 }
 
-function closeViewer(silent = false) {
-  clearTimeout(viewerAutoCloseTimer);
+function closeViewer() {
   if (viewerState.id !== null) highlightPhoto(viewerState.id, false);
-  viewerState = { open: false, id: null, anim: null, capAnim: null, closeAnim: null };
+  viewerState = { open: false, id: null };
+  viewerZoom = 1.0;
+  els.viewerCard.style.transform = "";
   els.viewer.classList.remove("is-open");
   root.classList.remove("viewer-open");
 }
@@ -906,7 +1286,7 @@ bus.on("photo:clicked", (rec) => {
 });
 
 /* ============================================================
-   六、点击放置模式（礼物盒落地面 / 照片落树身）
+   六、点击放置模式（礼物盒树上/地面、照片树身、自由扎彩带）
    ============================================================ */
 function setPlaceMode(mode) {
   appState.placeMode = mode;
@@ -916,17 +1296,19 @@ function setPlaceMode(mode) {
   }
   els.placeBanner.hidden = false;
   els.placeBannerText.textContent = mode === "gift"
-    ? "🎁 请点击树底座周围任意地面位置放置礼物盒"
-    : "🖼️ 请点击圣诞树任意位置放置当前选中照片";
+    ? "🎁 请点击圣诞树任意枝头（挂树上）或地面（摆树下）放置礼物"
+    : mode === "ribbon"
+      ? "🎀 请点击圣诞树任意位置扎一个蝴蝶结 / 彩带"
+      : "🖼️ 请点击圣诞树任意位置放置当前选中照片";
 }
 
 els.placeCancelBtn.addEventListener("click", () => setPlaceMode(null));
 
-bus.on("place:gift-at", ({ x, z }) => {
-  const rec = addGift({ x, z, color: els.diyGiftColor.value });
+bus.on("place:gift-at", (pos) => {
+  addGift({ ...pos, color: els.diyGiftColor.value });
   saveDiySettings();
   setPlaceMode(null);
-  showToast(`已将礼物盒放置到 (${x}, ${z}) ✦`);
+  showToast(pos.mount === "tree" ? "已将礼物挂到圣诞树上 🎁" : "已将礼物摆放到树下地面 🎁");
 });
 
 bus.on("place:photo-at", ({ t, angle }) => {
@@ -935,7 +1317,14 @@ bus.on("place:photo-at", ({ t, angle }) => {
   updatePhotoPlacement(pid, { t, angle });
   syncPhotoDiyUI();
   setPlaceMode(null);
-  showToast(`已将照片移动到所选位置 ✦`);
+  showToast("已将照片移动到所选位置 ✦");
+});
+
+bus.on("place:ribbon-at", ({ t, angle }) => {
+  addCustomRibbon({ kind: "bow", t, angle, color: els.diyNewBowColor.value });
+  saveDiySettings();
+  setPlaceMode(null);
+  showToast("已在树身所选位置扎上蝴蝶结 🎀");
 });
 
 /* ============================================================
@@ -1115,8 +1504,38 @@ window.addEventListener("drop", (e) => {
 });
 
 /* ============================================================
-   八、树形 / 风雪 / 彩带 / 礼物盒 DIY 绑定
+   八、树形 / 灯光 / 彩带 / 礼物盒 DIY 绑定
    ============================================================ */
+function syncCustomRibbonDiyUI() {
+  const list = appState.customRibbons;
+  els.diyCustomRibCount.textContent = String(list.length);
+  els.diyCustomRibControls.hidden = list.length === 0;
+  if (!list.length) return;
+
+  if (!list.some(r => r.id === appState.selectedRibbonId)) {
+    appState.selectedRibbonId = list[list.length - 1].id;
+  }
+  els.diyCustomRibSelect.innerHTML = "";
+  list.forEach((r, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(r.id);
+    opt.textContent = `${r.kind === "band" ? "丝带环" : "蝴蝶结"} #${idx + 1}`;
+    if (r.id === appState.selectedRibbonId) opt.selected = true;
+    els.diyCustomRibSelect.appendChild(opt);
+  });
+  const cur = list.find(r => r.id === appState.selectedRibbonId);
+  if (cur) {
+    els.diyCribT.value = String(cur.t);
+    els.valCribT.textContent = `${Math.round(cur.t * 100)}%`;
+    const ang = ((cur.angle || 0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    els.diyCribAng.value = String(ang.toFixed(2));
+    els.valCribAng.textContent = `${Math.round(ang * 180 / Math.PI)}°`;
+    els.diyCribSize.value = String(cur.size || 1);
+    els.valCribSize.textContent = Number(cur.size || 1).toFixed(2);
+  }
+}
+bus.on("ribbons:changed", syncCustomRibbonDiyUI);
+
 function syncGiftDiyUI() {
   const list = appState.gifts;
   els.diyGiftCount.textContent = String(list.length);
@@ -1130,29 +1549,49 @@ function syncGiftDiyUI() {
     appState.selectedGiftId = list[list.length - 1].id;
   }
 
-  const colorNames = { red: "红", green: "绿", gold: "金", blue: "蓝" };
+  const colorNames = { red: "红", green: "绿", gold: "金", blue: "蓝", pink: "粉", purple: "紫" };
   els.diyGiftSelect.innerHTML = "";
   list.forEach((g, idx) => {
     const opt = document.createElement("option");
     opt.value = String(g.id);
-    opt.textContent = `礼物 #${idx + 1} (${colorNames[g.color] || g.color})`;
+    opt.textContent = `${g.mount === "tree" ? "🎄树上" : "🪵地面"} #${idx + 1} (${colorNames[g.color] || g.color})`;
     if (g.id === appState.selectedGiftId) opt.selected = true;
     els.diyGiftSelect.appendChild(opt);
   });
 
   const cur = list.find(g => g.id === appState.selectedGiftId);
   if (cur) {
-    els.diyGiftX.value = String(cur.x);
-    els.valGiftX.textContent = Number(cur.x).toFixed(1);
-    els.diyGiftZ.value = String(cur.z);
-    els.valGiftZ.textContent = Number(cur.z).toFixed(1);
-    els.diyGiftSize.value = String(cur.size);
-    els.valGiftSize.textContent = Number(cur.size).toFixed(2);
-    els.diyGiftRot.value = String(cur.rotY);
-    els.valGiftRot.textContent = `${Math.round(cur.rotY * 180 / Math.PI)}°`;
+    const isTree = cur.mount === "tree";
+    els.diyGiftMountSeg.querySelectorAll(".diy-seg-btn").forEach(b => {
+      b.classList.toggle("is-active", b.dataset.mount === (isTree ? "tree" : "ground"));
+    });
+    els.diyGiftTreeSliders.hidden = !isTree;
+    els.diyGiftGroundSliders.hidden = isTree;
+
+    els.diyGiftT.value = String(cur.t ?? 0.4);
+    els.valGiftT.textContent = `${Math.round((cur.t ?? 0.4) * 100)}%`;
+    const ang = ((cur.angle ?? 0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    els.diyGiftAngle.value = String(ang.toFixed(2));
+    els.valGiftAngle.textContent = `${Math.round(ang * 180 / Math.PI)}°`;
+    els.diyGiftRad.value = String(cur.radiusOffset ?? 0.12);
+    els.valGiftRad.textContent = Number(cur.radiusOffset ?? 0.12).toFixed(2);
+
+    els.diyGiftX.value = String(cur.x ?? 0);
+    els.valGiftX.textContent = Number(cur.x ?? 0).toFixed(1);
+    els.diyGiftZ.value = String(cur.z ?? 3);
+    els.valGiftZ.textContent = Number(cur.z ?? 3).toFixed(1);
+    els.diyGiftSize.value = String(cur.size ?? 1);
+    els.valGiftSize.textContent = Number(cur.size ?? 1).toFixed(2);
+    els.diyGiftRot.value = String(cur.rotY ?? 0);
+    els.valGiftRot.textContent = `${Math.round((cur.rotY ?? 0) * 180 / Math.PI)}°`;
+
+    if (els.diyGiftSender) els.diyGiftSender.value = cur.sender || "";
+    if (els.diyGiftName) els.diyGiftName.value = cur.giftName || "";
+    if (els.diyGiftMsg) els.diyGiftMsg.value = cur.message || "";
+    if (els.diyGiftTracking) els.diyGiftTracking.value = cur.trackingNo || "";
+    if (els.diyGiftUrl) els.diyGiftUrl.value = cur.productUrl || "";
   }
 }
-
 bus.on("gifts:changed", syncGiftDiyUI);
 
 function syncDiyUI() {
@@ -1160,7 +1599,11 @@ function syncDiyUI() {
   els.diyTreeStyles.querySelectorAll(".diy-seg-btn").forEach(b => {
     b.classList.toggle("is-active", b.dataset.treeStyle === appState.treeStyle);
   });
+  els.treeRealityLabel.textContent = appState.treeStyle === "real" ? "切回荧光树" : "切换真实树";
+  els.treeRealityBtn.classList.toggle("is-on", appState.treeStyle === "real");
+
   els.diyTrunkToggle.checked = !!appState.showTrunk;
+  els.diyOrnamentsToggle.checked = !!appState.showOrnaments;
   els.diyTopperStyles.querySelectorAll(".diy-seg-btn").forEach(b => {
     b.classList.toggle("is-active", b.dataset.topper === appState.topperStyle);
   });
@@ -1168,6 +1611,7 @@ function syncDiyUI() {
   els.diyTreeY.value = String(appState.treePosY); els.valTreeY.textContent = Number(appState.treePosY).toFixed(1);
   els.diyTreeScale.value = String(appState.treeScale); els.valTreeScale.textContent = Number(appState.treeScale).toFixed(2);
   els.diyWind.value = String(appState.windStrength); els.valWind.textContent = Number(appState.windStrength).toFixed(1);
+  els.diyWindDir.value = appState.windDir || "diagonal";
 
   // 主题
   els.diyThemes.querySelectorAll(".diy-theme-btn").forEach(btn => {
@@ -1178,19 +1622,45 @@ function syncDiyUI() {
   els.diyColorGlow.value = appState.customGlow;
   els.diyCustomSwatch.style.background = `linear-gradient(135deg, ${appState.customPrimary}, ${appState.customGlow})`;
 
+  // 灯光
+  const L = appState.lighting;
+  els.diyLightPresets.querySelectorAll(".diy-theme-btn").forEach(btn => {
+    btn.classList.toggle("is-active", btn.dataset.lightPreset === L.preset);
+  });
+  els.diyAuroraToggle.checked = !!L.auroraEnabled;
+  els.diyOrbitLightsToggle.checked = !!L.orbitLights;
+  els.diyLightBg.value = L.bgColor || "#03090e";
+  els.diyLightKey.value = L.keyColor || "#e6f6ff";
+  els.diyLightRim.value = L.rimColor || "#34d399";
+  els.diyAuroraC1.value = L.auroraColor1 || "#18e09e";
+  els.diyAuroraC2.value = L.auroraColor2 || "#3b82f6";
+  els.diySnowTint.value = L.snowTint || "auto";
+  els.diyLightKeyInt.value = String(L.keyIntensity ?? 1.15);
+  els.valKeyInt.textContent = Number(L.keyIntensity ?? 1.15).toFixed(2);
+  els.diyLightRimInt.value = String(L.rimIntensity ?? 1.1);
+  els.valRimInt.textContent = Number(L.rimIntensity ?? 1.1).toFixed(2);
+  els.diyAuroraInt.value = String(L.auroraIntensity ?? 0.85);
+  els.valAuroraInt.textContent = Number(L.auroraIntensity ?? 0.85).toFixed(2);
+
   // 彩带
   els.diyRibbonToggle.checked = !!appState.ribbon;
   els.diyRibStart.value = String(appState.ribbonCfg.startT);
   els.valRibStart.textContent = `${Math.round(appState.ribbonCfg.startT * 100)}%`;
   els.diyRibEnd.value = String(appState.ribbonCfg.endT);
   els.valRibEnd.textContent = `${Math.round(appState.ribbonCfg.endT * 100)}%`;
+  els.diyRibAng.value = String(appState.ribbonCfg.startAngle || 0);
+  els.valRibAng.textContent = `${Math.round((appState.ribbonCfg.startAngle || 0) * 180 / Math.PI)}°`;
   els.diyRibTurns.value = String(appState.ribbonCfg.turns);
   els.valRibTurns.textContent = Number(appState.ribbonCfg.turns).toFixed(1);
   els.diyRibOffset.value = String(appState.ribbonCfg.offset);
   els.valRibOffset.textContent = Number(appState.ribbonCfg.offset).toFixed(2);
   els.diyRibWidth.value = String(appState.ribbonCfg.width);
   els.valRibWidth.textContent = Number(appState.ribbonCfg.width).toFixed(1);
+  els.diyRibThemeColor.checked = appState.ribbonCfg.useThemeColor !== false;
+  els.diyRibColor.value = appState.ribbonCfg.color || "#ffd56b";
+  els.diyRibDirBtn.textContent = (appState.ribbonCfg.direction ?? 1) >= 0 ? "正向绕" : "反向绕";
 
+  syncCustomRibbonDiyUI();
   syncGiftDiyUI();
   syncPhotoDiyUI();
 }
@@ -1205,7 +1675,16 @@ els.diyTabs.addEventListener("click", (e) => {
 });
 els.diyCollapseBtn.addEventListener("click", () => els.diyPanel.classList.toggle("is-collapsed"));
 
-// 树形、树干、树顶、位置、风雪
+// 一键切换虚拟 / 真实圣诞树
+els.treeRealityBtn.addEventListener("click", () => {
+  const nextStyle = appState.treeStyle === "real" ? "tiered" : "real";
+  setTreeStyle(nextStyle);
+  syncDiyUI();
+  saveDiySettings();
+  showToast(nextStyle === "real" ? "已切换为真实松叶圣诞树 🌲" : "已切换为虚拟荧光粒子树 ✨", 2000);
+});
+
+// 树形、树干、彩球、树顶、位置、风雪
 els.diyTreeStyles.addEventListener("click", (e) => {
   const btn = e.target.closest(".diy-seg-btn");
   if (!btn) return;
@@ -1215,6 +1694,10 @@ els.diyTreeStyles.addEventListener("click", (e) => {
 });
 els.diyTrunkToggle.addEventListener("change", () => {
   setTrunkVisible(els.diyTrunkToggle.checked);
+  saveDiySettings();
+});
+els.diyOrnamentsToggle.addEventListener("change", () => {
+  setOrnamentsVisible(els.diyOrnamentsToggle.checked);
   saveDiySettings();
 });
 els.diyTopperStyles.addEventListener("click", (e) => {
@@ -1235,12 +1718,18 @@ els.diyTopperStyles.addEventListener("click", (e) => {
     saveDiySettings();
   });
 });
+els.diyWindDir.addEventListener("change", () => {
+  appState.windDir = els.diyWindDir.value;
+  applyLightingSettings();
+  saveDiySettings();
+});
 els.diyTreeReset.addEventListener("click", () => {
-  appState.treePosX = 0; appState.treePosY = 0; appState.treeScale = 1; appState.windStrength = 1;
+  appState.treePosX = 0; appState.treePosY = 0; appState.treeScale = 1; appState.windStrength = 1; appState.windDir = "diagonal";
   applyTreeStageTransform();
+  applyLightingSettings();
   syncDiyUI();
   saveDiySettings();
-  showToast("已重置圣诞树位置与风雪强度");
+  showToast("已重置圣诞树位置与风雪");
 });
 
 // 主题
@@ -1262,15 +1751,57 @@ els.diyColorGlow.addEventListener("input", () => {
   syncDiyUI(); saveDiySettings();
 });
 
-// 彩带 DIY
+// 灯光氛围 DIY
+els.diyLightPresets.addEventListener("click", (e) => {
+  const btn = e.target.closest(".diy-theme-btn");
+  if (!btn) return;
+  const key = btn.dataset.lightPreset;
+  const preset = LIGHTING_PRESETS[key];
+  if (!preset) return;
+  Object.assign(appState.lighting, { preset: key, ...preset });
+  applyLightingSettings();
+  syncDiyUI();
+  saveDiySettings();
+  showToast(`已切换灯光氛围：${preset.name} 💡`);
+});
+
+function updateCustomLightField() {
+  const L = appState.lighting;
+  L.preset = "custom";
+  L.auroraEnabled = els.diyAuroraToggle.checked;
+  L.orbitLights = els.diyOrbitLightsToggle.checked;
+  L.bgColor = els.diyLightBg.value;
+  L.keyColor = els.diyLightKey.value;
+  L.rimColor = els.diyLightRim.value;
+  L.auroraColor1 = els.diyAuroraC1.value;
+  L.auroraColor2 = els.diyAuroraC2.value;
+  L.snowTint = els.diySnowTint.value;
+  L.keyIntensity = Number(els.diyLightKeyInt.value);
+  L.rimIntensity = Number(els.diyLightRimInt.value);
+  L.auroraIntensity = Number(els.diyAuroraInt.value);
+  applyLightingSettings();
+  syncDiyUI();
+  saveDiySettings();
+}
+[
+  els.diyAuroraToggle, els.diyOrbitLightsToggle, els.diyLightBg,
+  els.diyLightKey, els.diyLightRim, els.diyAuroraC1, els.diyAuroraC2,
+  els.diySnowTint, els.diyLightKeyInt, els.diyLightRimInt, els.diyAuroraInt,
+].forEach(el => {
+  el.addEventListener("input", updateCustomLightField);
+  el.addEventListener("change", updateCustomLightField);
+});
+
+// 主彩带 DIY
 els.diyRibbonToggle.addEventListener("change", () => {
   setRibbonVisible(els.diyRibbonToggle.checked);
   saveDiySettings();
 });
-[els.diyRibStart, els.diyRibEnd, els.diyRibTurns, els.diyRibOffset, els.diyRibWidth].forEach(inp => {
+[els.diyRibStart, els.diyRibEnd, els.diyRibAng, els.diyRibTurns, els.diyRibOffset, els.diyRibWidth].forEach(inp => {
   inp.addEventListener("input", () => {
     appState.ribbonCfg.startT = Number(els.diyRibStart.value);
     appState.ribbonCfg.endT = Number(els.diyRibEnd.value);
+    appState.ribbonCfg.startAngle = Number(els.diyRibAng.value);
     appState.ribbonCfg.turns = Number(els.diyRibTurns.value);
     appState.ribbonCfg.offset = Number(els.diyRibOffset.value);
     appState.ribbonCfg.width = Number(els.diyRibWidth.value);
@@ -1279,24 +1810,89 @@ els.diyRibbonToggle.addEventListener("change", () => {
     saveDiySettings();
   });
 });
+els.diyRibThemeColor.addEventListener("change", () => {
+  appState.ribbonCfg.useThemeColor = els.diyRibThemeColor.checked;
+  saveDiySettings();
+});
+els.diyRibColor.addEventListener("input", () => {
+  appState.ribbonCfg.useThemeColor = false;
+  appState.ribbonCfg.color = els.diyRibColor.value;
+  syncDiyUI();
+  saveDiySettings();
+});
+els.diyRibDirBtn.addEventListener("click", () => {
+  appState.ribbonCfg.direction = (appState.ribbonCfg.direction ?? 1) >= 0 ? -1 : 1;
+  rebuildRibbon();
+  syncDiyUI();
+  saveDiySettings();
+});
 els.diyRibbonReset.addEventListener("click", () => {
-  Object.assign(appState.ribbonCfg, { startT: 0.04, endT: 0.94, turns: 5.5, offset: 0.25, width: 1.0 });
+  Object.assign(appState.ribbonCfg, { startT: 0.04, endT: 0.94, startAngle: 0, turns: 5.5, direction: 1, offset: 0.25, width: 1.0, useThemeColor: true });
   rebuildRibbon();
   syncDiyUI();
   saveDiySettings();
 });
 
-// 礼物盒 DIY（默认 0 个）
+// 自由扎蝴蝶结 / 丝带环
+els.diyBowAdd.addEventListener("click", () => {
+  addCustomRibbon({ kind: "bow", color: els.diyNewBowColor.value });
+  saveDiySettings();
+  showToast("已扎上一个 3D 蝴蝶结 🎀");
+});
+els.diyBandAdd.addEventListener("click", () => {
+  addCustomRibbon({ kind: "band", color: els.diyNewBowColor.value });
+  saveDiySettings();
+  showToast("已添加一圈定制丝带环 🎀");
+});
+els.diyRibbonPlaceBtn.addEventListener("click", () => setPlaceMode("ribbon"));
+els.diyBowClear.addEventListener("click", () => {
+  clearCustomRibbons();
+  saveDiySettings();
+  showToast("已清空自由扎的彩带");
+});
+els.diyCustomRibSelect.addEventListener("change", () => {
+  appState.selectedRibbonId = Number(els.diyCustomRibSelect.value);
+  syncCustomRibbonDiyUI();
+});
+els.diyCustomRibDel.addEventListener("click", () => {
+  if (appState.selectedRibbonId) {
+    removeCustomRibbon(appState.selectedRibbonId);
+    saveDiySettings();
+  }
+});
+[els.diyCribT, els.diyCribAng, els.diyCribSize].forEach(inp => {
+  inp.addEventListener("input", () => {
+    if (!appState.selectedRibbonId) return;
+    updateCustomRibbon(appState.selectedRibbonId, {
+      t: Number(els.diyCribT.value),
+      angle: Number(els.diyCribAng.value),
+      size: Number(els.diyCribSize.value),
+    });
+    saveDiySettings();
+  });
+});
+
+// 礼物盒 DIY（支持挂树上 OR 放地面）
 els.diyGiftsToggle.addEventListener("change", () => {
   setGiftsVisible(els.diyGiftsToggle.checked);
   saveDiySettings();
 });
-els.diyGiftAdd.addEventListener("click", () => {
-  addGift({ color: els.diyGiftColor.value });
+els.diyGiftAddTree.addEventListener("click", () => {
+  addGift({ mount: "tree", color: els.diyGiftColor.value });
   saveDiySettings();
-  showToast("已添加一个礼物盒 🎁");
+  showToast("已将礼物盒挂到树上 🎄🎁");
+});
+els.diyGiftAdd.addEventListener("click", () => {
+  addGift({ mount: "ground", color: els.diyGiftColor.value });
+  saveDiySettings();
+  showToast("已将礼物盒摆在树下 🎁");
 });
 els.diyGiftPlaceBtn.addEventListener("click", () => setPlaceMode("gift"));
+els.diyGiftCluster.addEventListener("click", () => {
+  addGiftDecorCluster();
+  saveDiySettings();
+  showToast("已一键点缀满树礼物盒 ✨🎁");
+});
 els.diyGiftClear.addEventListener("click", () => {
   clearGifts();
   saveDiySettings();
@@ -1312,10 +1908,26 @@ els.diyGiftDel.addEventListener("click", () => {
     saveDiySettings();
   }
 });
-[els.diyGiftX, els.diyGiftZ, els.diyGiftSize, els.diyGiftRot].forEach(inp => {
+els.diyGiftMountSeg.addEventListener("click", (e) => {
+  const btn = e.target.closest(".diy-seg-btn");
+  if (!btn || !appState.selectedGiftId) return;
+  const nextMount = btn.dataset.mount === "tree" ? "tree" : "ground";
+  const cur = appState.gifts.find(g => g.id === appState.selectedGiftId);
+  const patch = { mount: nextMount };
+  if (cur) {
+    if (nextMount === "tree" && (cur.size ?? 1) > 0.85) patch.size = 0.5;
+    else if (nextMount === "ground" && (cur.size ?? 1) < 0.75) patch.size = 1.15;
+  }
+  updateGiftPosition(appState.selectedGiftId, patch);
+  saveDiySettings();
+});
+[els.diyGiftT, els.diyGiftAngle, els.diyGiftRad, els.diyGiftX, els.diyGiftZ, els.diyGiftSize, els.diyGiftRot].forEach(inp => {
   inp.addEventListener("input", () => {
     if (!appState.selectedGiftId) return;
     updateGiftPosition(appState.selectedGiftId, {
+      t: Number(els.diyGiftT.value),
+      angle: Number(els.diyGiftAngle.value),
+      radiusOffset: Number(els.diyGiftRad.value),
       x: Number(els.diyGiftX.value),
       z: Number(els.diyGiftZ.value),
       size: Number(els.diyGiftSize.value),
@@ -1325,30 +1937,203 @@ els.diyGiftDel.addEventListener("click", () => {
   });
 });
 
+// 礼物盒内惊喜信息绑定（送礼人 / 礼物名 / 留言 / 快递单号 / 商品链接）
+[els.diyGiftSender, els.diyGiftName, els.diyGiftMsg, els.diyGiftTracking, els.diyGiftUrl].forEach(inp => {
+  inp?.addEventListener("input", () => {
+    const cur = appState.gifts.find(g => g.id === appState.selectedGiftId);
+    if (!cur) return;
+    cur.sender = els.diyGiftSender.value;
+    cur.giftName = els.diyGiftName.value;
+    cur.message = els.diyGiftMsg.value;
+    cur.trackingNo = els.diyGiftTracking.value.trim();
+    const rawUrl = els.diyGiftUrl.value.trim();
+    cur.productUrl = extractSafeHttpUrl(rawUrl) || rawUrl;
+    saveDiySettings();
+  });
+});
+
 syncDiyUI();
 
 /* ============================================================
-   八·六、礼物盒祝福弹窗 & 编辑
+   八·六、礼物盒拆盒惊喜弹窗（支持送礼人/礼物名/快递单号/淘宝拼多多直达） & 分享给 TA
    ============================================================ */
 let lastBlessingIndex = -1;
+let currentGiftTracking = "";
+
 function showRandomBlessing() {
   const list = appState.blessings.length ? appState.blessings : DEFAULT_BLESSINGS;
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === lastBlessingIndex) i = (i + 1) % list.length;
   lastBlessingIndex = i;
+  els.blessingEyebrow.textContent = "A GIFT FOR YOU";
+  els.blessingGiftName.hidden = true;
+  els.blessingTrackingBox.hidden = true;
+  els.blessingProductLink.hidden = true;
+  els.blessingNext.hidden = false;
+  els.blessingCustomize.hidden = !!appState.isSharedView;
   els.blessingText.textContent = list[i];
   els.blessingModal.classList.add("is-open");
 }
+
+function openGiftSurpriseModal(rec) {
+  const hasCustom = rec && (rec.sender || rec.giftName || rec.message || rec.trackingNo || rec.productUrl);
+  if (!hasCustom) {
+    showRandomBlessing();
+    return;
+  }
+  const senderText = rec.sender?.trim();
+  els.blessingEyebrow.textContent = senderText ? `${senderText} 送你的圣诞礼物` : "A SPECIAL GIFT FOR YOU";
+
+  if (rec.giftName?.trim()) {
+    els.blessingGiftName.textContent = `🎁 ${rec.giftName.trim()}`;
+    els.blessingGiftName.hidden = false;
+  } else {
+    els.blessingGiftName.hidden = true;
+  }
+
+  els.blessingText.textContent = rec.message?.trim() || "圣诞快乐，愿这份小礼物带给你好心情 ✦";
+
+  const track = rec.trackingNo?.trim() || "";
+  currentGiftTracking = track;
+  if (track) {
+    els.blessingTrackingText.textContent = `📦 快递单号：${track}`;
+    els.blessingQueryTrack.href = `https://www.kuaidi100.com/chaxun?nu=${encodeURIComponent(track)}`;
+    els.blessingTrackingBox.hidden = false;
+  } else {
+    els.blessingTrackingBox.hidden = true;
+  }
+
+  const safeUrl = extractSafeHttpUrl(rec.productUrl);
+  if (safeUrl) {
+    els.blessingProductLink.href = safeUrl;
+    els.blessingProductLink.hidden = false;
+  } else {
+    els.blessingProductLink.hidden = true;
+  }
+
+  els.blessingNext.hidden = true;
+  els.blessingCustomize.hidden = true;
+  els.blessingModal.classList.add("is-open");
+}
+
 function closeBlessingModal() { els.blessingModal.classList.remove("is-open"); }
 
-bus.on("gift:clicked", () => {
+bus.on("gift:clicked", ({ id } = {}) => {
   syncGiftDiyUI();
-  showRandomBlessing();
+  const rec = appState.gifts.find(g => g.id === id) || appState.gifts.find(g => g.id === appState.selectedGiftId);
+  openGiftSurpriseModal(rec);
+});
+els.blessingCopyTrack?.addEventListener("click", async () => {
+  if (!currentGiftTracking) return;
+  try {
+    await navigator.clipboard.writeText(currentGiftTracking);
+    showToast(`已复制快递单号：${currentGiftTracking} 📋`);
+  } catch (e) {
+    showToast(`快递单号：${currentGiftTracking}`);
+  }
 });
 els.blessingClose.addEventListener("click", closeBlessingModal);
 els.blessingScrim.addEventListener("click", closeBlessingModal);
 els.blessingNext.addEventListener("click", showRandomBlessing);
 els.blessingCustomize.addEventListener("click", () => { closeBlessingModal(); openBlessingEditor(); });
+
+/* --------------------- 专属分享链接 & .xmas 礼盒导入导出 --------------------- */
+function openShareModal() {
+  els.shareResultBox.hidden = true;
+  els.shareQrWrap.style.display = "none";
+  els.shareModal.classList.add("is-open");
+  root.classList.add("panel-open");
+}
+function closeShareModal() {
+  els.shareModal.classList.remove("is-open");
+  root.classList.remove("panel-open");
+}
+els.shareBtn?.addEventListener("click", openShareModal);
+els.diyGiftShareBtn?.addEventListener("click", openShareModal);
+els.shareModalClose?.addEventListener("click", closeShareModal);
+els.shareModalScrim?.addEventListener("click", closeShareModal);
+
+els.shareGenerateBtn?.addEventListener("click", async () => {
+  try {
+    const res = await createShareUrl({
+      passcode: els.sharePasscode.value.trim(),
+      includePhotos: els.shareIncludePhotos.checked,
+      usePublicBase: true,
+    }, dedicationText);
+    els.shareUrlOutput.value = res.url;
+    els.shareResultBox.hidden = false;
+    const isLong = res.length > 14000;
+    els.shareMetaInfo.textContent = `包含 ${res.giftCount} 个礼物 / ${res.photoCount} 张照片（链接长度 ${res.length} 字符${isLong ? "，照片较多建议改用导出 .xmas 文件" : ""}）`;
+    if (res.length <= 250) {
+      els.shareQrWrap.innerHTML = generateQrSvg(res.url, 150);
+      els.shareQrWrap.style.display = "flex";
+    } else {
+      els.shareQrWrap.style.display = "none";
+    }
+    showToast("已生成专属心意链接 💌");
+  } catch (e) {
+    showToast("生成分享链接失败：" + (e.message || ""));
+  }
+});
+
+els.shareCopyBtn?.addEventListener("click", async () => {
+  const txt = els.shareUrlOutput.value.trim();
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast("已复制专属链接！直接发给 TA 即可 ✦");
+  } catch (e) {
+    els.shareUrlOutput.select();
+    document.execCommand?.("copy");
+    showToast("已选中链接，请按 Ctrl+C 复制");
+  }
+});
+
+els.shareExportBtn?.addEventListener("click", async () => {
+  const payload = await buildSharePayload({
+    includePhotos: true,
+    fullResPhotos: true,
+    dedicationText,
+  });
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `christmas-gift-${Date.now()}.xmas`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("已导出专属 .xmas 礼盒文件 📦");
+});
+
+els.shareImportBtn?.addEventListener("click", () => els.shareImportFile.click());
+els.shareImportFile?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const obj = JSON.parse(String(ev.target.result || ""));
+      applySharedPayload(obj, {
+        setTreeStyle, setTrunkVisible, setOrnamentsVisible, setTopperStyle,
+        applyTreeStageTransform, applyLightingSettings, setRibbonVisible,
+        rebuildRibbon, syncCustomRibbonsFromState, syncGiftsFromState,
+        setGiftsVisible, addPhoto, clearPhotos, applyDedication,
+      });
+      syncDiyUI();
+      if (els.sharedBanner) els.sharedBanner.hidden = false;
+      closeShareModal();
+      showToast("已成功拆开 .xmas 专属礼盒 🎁");
+    } catch (err) {
+      showToast("文件格式不正确，无法读取礼盒");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+els.sharedCreateMine?.addEventListener("click", () => {
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+});
 
 function openBlessingEditor() {
   els.blessingEditorInput.value = appState.blessings.join("\n");
@@ -1381,13 +2166,25 @@ els.blessingEditorSave.addEventListener("click", () => {
   showToast(`已保存 ${lines.length} 条礼物祝福 ✦`);
 });
 
+// 手势清单弹窗
+els.gestureGuideBtn.addEventListener("click", () => {
+  els.gestureGuideModal.classList.add("is-open");
+  root.classList.add("panel-open");
+});
+const closeGestureGuide = () => {
+  els.gestureGuideModal.classList.remove("is-open");
+  root.classList.remove("panel-open");
+};
+els.gestureGuideClose.addEventListener("click", closeGestureGuide);
+els.gestureGuideScrim.addEventListener("click", closeGestureGuide);
+
 /* ============================================================
-   九、模式切换 & 摄像头开关
+   九、模式切换 & 隐身摄像头开关
    ============================================================ */
 function updateModeUI() {
   const isAtmo = appState.experienceMode === "atmosphere";
   root.classList.toggle("is-atmosphere", isAtmo);
-  els.atmosphereBtnLabel.textContent = isAtmo ? "交互模式" : "氛围模式";
+  els.atmosphereBtnLabel.textContent = isAtmo ? "交互模式" : "45° 氛围";
   els.atmosphereBtn.setAttribute("aria-pressed", String(isAtmo));
 }
 
@@ -1402,7 +2199,7 @@ function enterAtmosphereMode() {
   atmoHandWakeFrames = 0;
   setAtmosphereMode(true);
   updateModeUI();
-  showToast("已进入斜 45° 风雪氛围模式 · 拖拽画面或点按钮返回", 2400);
+  showToast("已进入斜 45° 风雪旋转氛围模式 · 拖拽画面或点按钮返回", 2400);
 }
 
 function exitAtmosphereMode() {
@@ -1434,10 +2231,10 @@ function syncCameraUI() {
   root.classList.toggle("is-live", on);
   els.cameraToggle.classList.toggle("is-on", on);
   els.cameraToggle.setAttribute("aria-pressed", String(on));
-  els.cameraToggleLabel.textContent = on ? "摄像头：开" : "摄像头：关";
+  els.cameraToggleLabel.textContent = on ? "手势控制：开" : "手势控制：关";
   els.moveHint.textContent = on
-    ? "移动手掌左右/上下转树 · 握拳聚合 · 张开缩放 · OK 许愿（仍可同时用鼠标）✦"
-    : "鼠标拖拽任意角度旋转 · 滚轮缩放 · 右上角可自由 DIY 树形/风雪/彩带/照片/礼物 ✦";
+    ? "隐身手势控制已开启（不显示人物画面）：食指移光标 · 捏合点开照片/按钮 · 双指缩放 ✦"
+    : "鼠标拖拽旋转 · 滚轮缩放 · 开启手势后可隐身用手指完全替代鼠标操作 ✦";
 }
 
 function stopCamera() {
@@ -1448,13 +2245,11 @@ function stopCamera() {
   els.webcam.classList.remove("is-playing");
   overlayCtx.clearRect(0, 0, els.overlay.width, els.overlay.height);
   trailCtx.clearRect(0, 0, els.trail.width, els.trail.height);
-  els.cameraPanel.classList.remove("is-visible", "is-tracking");
-  els.cameraPanel.classList.add("is-collapsed");
   appState.cameraOn = false;
   clearGestureRuntimeState();
   syncCameraUI();
   updateHUD();
-  showToast("摄像头已关闭 · 已切回鼠标/触控操作", 2000);
+  showToast("已关闭摄像头手势控制", 2000);
 }
 
 async function startCamera() {
@@ -1463,7 +2258,7 @@ async function startCamera() {
     showToast("当前浏览器不支持摄像头，请使用鼠标/触控操作", 3000);
     return;
   }
-  els.cameraToggleLabel.textContent = "加载中…";
+  els.cameraToggleLabel.textContent = "加载模型…";
   if (!handLandmarker) {
     const ok = await ensureHandModel();
     if (!ok || !handLandmarker) {
@@ -1484,26 +2279,22 @@ async function startCamera() {
     els.webcam.classList.add("is-playing");
     lastVideoTime = -1;
     appState.cameraOn = true;
-    els.cameraPanel.classList.add("is-visible");
-    els.cameraPanel.classList.remove("is-collapsed");
+    // 人物画面始终隐藏（is-privacy-hidden），保证不露脸的同时后台照常追踪！
+    els.cameraPanel.classList.add("is-privacy-hidden");
     syncCameraUI();
     startLoop();
-    showToast("摄像头已开启 · 直接挥手或握拳即可交互 ✦", 3000);
+    showToast("隐身手势已开启（镜头画面已隐藏）· 伸出食指即可操控 ✦", 3200);
   } catch (e) {
     stream = null;
     appState.cameraOn = false;
     syncCameraUI();
-    showToast("未开启摄像头权限，已保持鼠标/触控模式", 3000);
+    showToast("未授予摄像头权限，已保持鼠标模式", 3000);
   }
 }
 
 els.cameraToggle.addEventListener("click", () => {
   if (appState.cameraOn || stream) stopCamera();
   else startCamera();
-});
-els.cameraClose.addEventListener("click", () => {
-  els.cameraPanel.classList.remove("is-visible");
-  showToast("已收起预览小窗，手势追踪仍在运行", 1800);
 });
 
 initTrainer();
@@ -1523,7 +2314,7 @@ els.fullscreen.addEventListener("click", async () => {
 document.addEventListener("fullscreenchange", () => root.classList.toggle("is-fullscreen", !!document.fullscreenElement));
 
 /* ============================================================
-   十、手势检测循环 & 根目录图片自动上树
+   十、手势检测主循环 & 根目录图片自动上树 & 音乐初始化
    ============================================================ */
 function startLoop() {
   if (loopRunning) return;
@@ -1539,7 +2330,7 @@ function startLoop() {
     try { results = handLandmarker.detectForVideo(els.webcam, t); }
     catch (e) { return; }
 
-    const landmarks = updateGesture(results);
+    updateGesture(results);
     if (appState.experienceMode === "atmosphere") {
       if (gesture.handPresent) atmoHandWakeFrames++;
       else atmoHandWakeFrames = 0;
@@ -1550,7 +2341,7 @@ function startLoop() {
     recognize(learnLm || null);
     applyTakeover();
 
-    drawOverlay(landmarks);
+    processHandMouse();
     drawTrail();
     updateHUD();
     watchOkPulse();
@@ -1583,6 +2374,9 @@ async function loadLocalPhotos() {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (appState.placeMode) setPlaceMode(null);
+  else if (els.shareModal?.classList.contains("is-open")) closeShareModal();
+  else if ($("music-modal")?.classList.contains("is-open")) $("music-modal").classList.remove("is-open");
+  else if (els.gestureGuideModal?.classList.contains("is-open")) closeGestureGuide();
   else if (els.blessingEditor.classList.contains("is-open")) closeBlessingEditor();
   else if (els.blessingModal.classList.contains("is-open")) closeBlessingModal();
   else if (els.dedicationEditor.classList.contains("is-open")) closeDedicationEditor();
@@ -1591,10 +2385,62 @@ document.addEventListener("keydown", (e) => {
   else if (learnConfig.previewMode) exitCinema();
 });
 
+async function initShareBoot() {
+  const token = getShareHashToken();
+  if (!token) {
+    loadLocalPhotos();
+    return;
+  }
+  const applyObj = (obj) => {
+    applySharedPayload(obj, {
+      setTreeStyle, setTrunkVisible, setOrnamentsVisible, setTopperStyle,
+      applyTreeStageTransform, applyLightingSettings, setRibbonVisible,
+      rebuildRibbon, syncCustomRibbonsFromState, syncGiftsFromState,
+      setGiftsVisible, addPhoto, clearPhotos, applyDedication,
+    });
+    syncDiyUI();
+    if (els.sharedBanner) els.sharedBanner.hidden = false;
+  };
+
+  if (token.locked) {
+    els.unlockModal?.classList.add("is-open");
+    const tryUnlock = async () => {
+      const code = els.unlockPasscodeInput.value.trim();
+      if (!code) { showToast("请输入解锁暗号"); return; }
+      try {
+        const obj = await decodeShareToken(token, code);
+        els.unlockModal.classList.remove("is-open");
+        applyObj(obj);
+        showToast("暗号正确！已为你点亮 TA 准备的圣诞树 🎁");
+      } catch (e) {
+        showToast("暗号不对哦，再试一次吧");
+      }
+    };
+    els.unlockConfirmBtn?.addEventListener("click", tryUnlock);
+    els.unlockPasscodeInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
+    els.unlockSkipBtn?.addEventListener("click", () => {
+      history.replaceState(null, "", location.pathname + location.search);
+      location.reload();
+    });
+    return;
+  }
+
+  try {
+    const obj = await decodeShareToken(token);
+    applyObj(obj);
+    showToast("收到一棵专属圣诞树 · 点击树上礼物拆开看看吧 🎁", 3200);
+  } catch (e) {
+    showToast("分享链接解析失败，已为你切换到空白圣诞树");
+    loadLocalPhotos();
+  }
+}
+
 bootScene();
-loadLocalPhotos();
+initShareBoot();
+window.addEventListener("hashchange", initShareBoot);
+initMusic();
 syncCameraUI();
 updateModeUI();
 updateHUD();
 
-console.log("✅ 升级版交互圣诞树就绪");
+console.log("✅ 升级版交互圣诞树（隐身手势鼠标/真实松树/极光灯光/专属礼物分享/多平台音乐）就绪");

@@ -2400,6 +2400,8 @@ textarea:focus {
 .dedication {
   position: relative;
   width: max-content;
+  min-width: 160px;
+  min-height: 78px;
   max-width: min(30vw, 360px);
   padding: 20px 26px 18px;
   border: 1px solid var(--line);
@@ -2891,8 +2893,8 @@ textarea:focus {
 
 /* ============================================================
    净屏观赏模式（cinema mode）
-   root 加 .is-cinema：隐藏一切手势提示 / 教学图标 / 控件，
-   只留下圣诞树、心愿文案与题字本身。
+   root 加 .is-cinema：彻底隐藏所有 UI、提示、标题与题字框，
+   只留下纯粹的圣诞树与风雪场景。
    ============================================================ */
 #experience.is-cinema .topbar,
 #experience.is-cinema .gesture-pill,
@@ -2901,14 +2903,21 @@ textarea:focus {
 #experience.is-cinema .camera-panel,
 #experience.is-cinema .trainer,
 #experience.is-cinema .toast,
-#experience.is-cinema .dedication__edit {
+#experience.is-cinema #dedication,
+#experience.is-cinema .dedication,
+#experience.is-cinema .dedication__edit,
+#experience.is-cinema .diy-panel,
+#experience.is-cinema .atmo-title,
+#experience.is-cinema .music-mini,
+#experience.is-cinema .shared-banner,
+#experience.is-cinema .place-banner {
   opacity: 0 !important;
   pointer-events: none !important;
   visibility: hidden !important;
   transition: opacity 260ms ease, visibility 260ms;
 }
 
-/* 退出观赏：常驻但很淡，鼠标靠近才清晰；任何人都找得到 */
+/* 退出观赏：平时完全隐形（0 不遮挡画面），鼠标移至右上角热区时再渐显 */
 .cinema-exit {
   position: absolute;
   top: 22px;
@@ -2929,11 +2938,11 @@ textarea:focus {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  transition: opacity 300ms ease, color 200ms, border-color 200ms, visibility 300ms;
+  transition: opacity 280ms ease, color 200ms, border-color 200ms, visibility 280ms;
 }
 .cinema-exit svg { width: 13px; height: 13px; }
 #experience.is-cinema .cinema-exit {
-  opacity: 0.28;
+  opacity: 0;
   pointer-events: auto;
   visibility: visible;
 }
@@ -3530,11 +3539,40 @@ textarea:focus {
   background: linear-gradient(155deg, rgba(16, 28, 22, 0.96), rgba(6, 12, 10, 0.98));
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.6), 0 0 50px rgba(255, 212, 130, 0.12);
   text-align: center;
-  transform: translateY(18px) scale(0.95);
-  transition: transform 400ms var(--ease-out);
+  transform: translateY(36px) scale(0.45);
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .blessing-modal.is-open .blessing-modal__card {
   transform: translateY(0) scale(1);
+  animation: giftCardPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes giftCardPop {
+  0% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.38) rotate(-4deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.06) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+@keyframes giftItemPop {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .blessing-modal__close {
   position: absolute;
@@ -3803,4 +3841,455 @@ textarea:focus {
 }
 .place-banner button:hover {
   background: rgba(255, 224, 160, 0.2);
+}
+
+/* ============================================================
+   隐藏摄像头人物画面（保持 <video> 后台解码推理，但绝不显示人脸）
+   ============================================================ */
+.camera-panel.is-privacy-hidden {
+  position: fixed !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* ============================================================
+   虚拟手势鼠标光标（完全替代鼠标）
+   ============================================================ */
+.hand-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+  transition: opacity 180ms ease;
+}
+.hand-cursor.is-active {
+  opacity: 1;
+}
+.hand-cursor__ring {
+  position: absolute;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(255, 224, 160, 0.92);
+  background: radial-gradient(circle, rgba(255, 224, 160, 0.22), transparent 68%);
+  box-shadow: 0 0 18px rgba(255, 214, 130, 0.55);
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.hand-cursor.is-pinch .hand-cursor__ring {
+  transform: scale(0.62);
+  border-color: #7ef7c4;
+  background: radial-gradient(circle, rgba(126, 247, 196, 0.45), transparent 72%);
+  box-shadow: 0 0 22px rgba(126, 247, 196, 0.78);
+}
+.hand-cursor.is-zoom .hand-cursor__ring {
+  transform: scale(1.25);
+  border-color: #7cc4ff;
+  box-shadow: 0 0 22px rgba(124, 196, 255, 0.75);
+}
+.hand-cursor__dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff8e6;
+  box-shadow: 0 0 10px #ffd27d;
+}
+.hand-cursor__badge {
+  position: absolute;
+  left: 18px;
+  top: -12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 160, 0.35);
+  background: rgba(6, 16, 12, 0.86);
+  color: var(--gold-bright);
+  font-size: 10px;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+.hand-cursor__tip {
+  position: absolute;
+  left: 18px;
+  top: 12px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(126, 247, 196, 0.45);
+  background: rgba(5, 18, 14, 0.92);
+  color: #dfffea;
+  font-size: 10.5px;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.hand-cursor__tip[hidden] {
+  display: none;
+}
+
+.hand-hover {
+  outline: 1.5px solid var(--gold-bright) !important;
+  box-shadow: 0 0 14px rgba(255, 224, 160, 0.38) !important;
+}
+
+/* ============================================================
+   5-Tab DIY & 3列灯光预设
+   ============================================================ */
+.diy-tabs--5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+.diy-tabs--5 .diy-tab {
+  font-size: 9.5px;
+  padding: 6px 1px;
+}
+.diy-themes--3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+/* ============================================================
+   底部迷你音乐胶囊 & 音乐账号中心弹窗 & 手势清单弹窗
+   ============================================================ */
+.music-mini {
+  position: absolute;
+  left: 26px;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 290px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(5, 14, 10, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32);
+  transition: opacity 350ms var(--ease-out), border-color 220ms;
+}
+.music-mini.is-playing {
+  border-color: rgba(255, 224, 160, 0.45);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38), 0 0 22px rgba(255, 214, 130, 0.16);
+}
+.music-mini__btn {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 224, 160, 0.14);
+  color: var(--gold-bright);
+  font-size: 11px;
+  transition: background 160ms, transform 160ms;
+}
+.music-mini__btn:hover {
+  background: rgba(255, 224, 160, 0.28);
+  transform: scale(1.06);
+}
+.music-mini__info {
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.music-mini__label {
+  flex: 0 0 auto;
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(217, 179, 112, 0.2);
+  color: var(--gold-bright);
+}
+.music-mini__info b {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#experience.is-cinema .music-mini {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.music-modal__card {
+  width: min(580px, 94vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+.music-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 22px 20px;
+  overflow-y: auto;
+}
+.music-account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+  color: var(--gold-bright);
+}
+.music-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--gold-dim);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  text-align: center;
+  font-size: 12px;
+  color: var(--ivory-soft);
+}
+.music-qr-box[hidden],
+.music-cookie-box[hidden],
+.music-playlists[hidden] {
+  display: none;
+}
+.music-cookie-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.music-cookie-box textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(2, 9, 6, 0.85);
+  color: var(--ivory);
+  font-size: 11px;
+  resize: vertical;
+}
+.music-playlists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 88px;
+  overflow-y: auto;
+}
+.music-local-tools {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.music-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--ivory-soft);
+}
+.music-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+.music-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.music-track.is-active {
+  border-color: var(--gold);
+  background: rgba(217, 179, 112, 0.12);
+}
+.music-track__meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.music-track__meta b {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.music-track__meta small {
+  font-size: 10px;
+  color: var(--ivory-faint);
+}
+.music-track__play {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+}
+.music-empty {
+  padding: 16px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ivory-faint);
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.gesture-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 22px 22px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.gesture-guide-row {
+  display: grid;
+  grid-template-columns: 175px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.gesture-guide-row b {
+  color: var(--gold-bright);
+  font-weight: 500;
+}
+.gesture-guide-row span {
+  color: var(--ivory-soft);
+}
+
+@media (max-width: 720px) {
+  .music-mini {
+    left: 12px;
+    bottom: 66px;
+    max-width: calc(100vw - 24px);
+  }
+  .gesture-guide-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* ============================================================
+   专属礼物盒惊喜内容 & 分享隔离横幅
+   ============================================================ */
+.diy-input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(3, 11, 8, 0.84);
+  color: var(--ivory);
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+  transition: border-color 180ms;
+}
+.diy-input:focus {
+  border-color: var(--gold);
+}
+.diy-input::placeholder {
+  color: rgba(248, 240, 221, 0.34);
+}
+.diy-gift-surprise {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.blessing-modal__gift-name {
+  margin: 10px 0 4px;
+  padding: 6px 14px;
+  display: inline-block;
+  border-radius: 999px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(217, 179, 112, 0.16);
+  color: var(--gold-bright);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.blessing-modal.is-open .blessing-modal__gift-name {
+  animation: giftItemPop 480ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.blessing-modal__gift-name[hidden],
+.blessing-modal__tracking[hidden],
+.blessing-modal__actions [hidden] {
+  display: none !important;
+}
+.blessing-modal__tracking {
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+  color: var(--ivory-soft);
+}
+
+.shared-banner {
+  position: absolute;
+  top: 84px;
+  left: 26px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 999px;
+  background: rgba(6, 16, 12, 0.78);
+  backdrop-filter: blur(14px);
+  font-size: 11px;
+  color: var(--gold-bright);
+}
+.shared-banner[hidden] {
+  display: none;
+}
+.shared-banner button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(217, 179, 112, 0.22);
+  color: var(--gold-bright);
+  font-size: 10.5px;
+}
+.shared-banner button:hover {
+  background: rgba(217, 179, 112, 0.36);
+}
+.icon-btn--share {
+  color: var(--gold-bright);
 }
