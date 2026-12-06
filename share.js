@@ -129,6 +129,7 @@ export async function buildSharePayload({ includePhotos = true, fullResPhotos = 
   return {
     v: 1,
     dedication: dedicationText || "",
+    dedicationFont: appState.dedicationFont || "script",
     treeStyle: appState.treeStyle,
     showTrunk: appState.showTrunk,
     showOrnaments: appState.showOrnaments,
@@ -136,7 +137,12 @@ export async function buildSharePayload({ includePhotos = true, fullResPhotos = 
     treePosX: appState.treePosX,
     treePosY: appState.treePosY,
     treeScale: appState.treeScale,
+    treeWidthScale: appState.treeWidthScale,
+    treeHeightScale: appState.treeHeightScale,
     windStrength: appState.windStrength,
+    snowSpeed: appState.snowSpeed,
+    snowSize: appState.snowSize,
+    snowDensity: appState.snowDensity,
     windDir: appState.windDir,
     lighting: appState.lighting,
     ribbon: appState.ribbon,
@@ -204,8 +210,14 @@ export function applySharedPayload(saved, { setTreeStyle, setTrunkVisible, setOr
   if (typeof saved.treePosX === "number") appState.treePosX = saved.treePosX;
   if (typeof saved.treePosY === "number") appState.treePosY = saved.treePosY;
   if (typeof saved.treeScale === "number") appState.treeScale = saved.treeScale;
+  if (typeof saved.treeWidthScale === "number") appState.treeWidthScale = saved.treeWidthScale;
+  if (typeof saved.treeHeightScale === "number") appState.treeHeightScale = saved.treeHeightScale;
   if (typeof saved.windStrength === "number") appState.windStrength = saved.windStrength;
+  if (typeof saved.snowSpeed === "number") appState.snowSpeed = saved.snowSpeed;
+  if (typeof saved.snowSize === "number") appState.snowSize = saved.snowSize;
+  if (typeof saved.snowDensity === "number") appState.snowDensity = saved.snowDensity;
   if (typeof saved.windDir === "string") appState.windDir = saved.windDir;
+  if (typeof saved.dedicationFont === "string") appState.dedicationFont = saved.dedicationFont;
   if (saved.lighting && typeof saved.lighting === "object") Object.assign(appState.lighting, saved.lighting);
   if (typeof saved.ribbon === "boolean") appState.ribbon = saved.ribbon;
   if (saved.ribbonCfg && typeof saved.ribbonCfg === "object") Object.assign(appState.ribbonCfg, saved.ribbonCfg);

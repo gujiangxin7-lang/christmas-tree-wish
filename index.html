@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#030a07">
 <title>A Christmas Wish · 交互圣诞树</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Dancing+Script:wght@500;700&family=Great+Vibes&family=Ma+Shan+Zheng&family=Pacifico&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./styles.css">
 
 <!-- Three.js 模块映射：全部指向本地 vendor，离线可用 -->
@@ -52,10 +55,9 @@
     <button id="place-cancel-btn" type="button">完成 / 取消</button>
   </div>
 
-  <!-- ============ 氛围模式左上角花体标题 ============ -->
-  <div class="atmo-title" id="atmo-title" aria-hidden="true">
-    <span class="atmo-title__script">Merry Christmas</span>
-    <span class="atmo-title__sub">NOËL · 2026</span>
+  <!-- ============ 氛围模式左上角自定义艺术字（与左侧内容实时同步，留空则隐藏） ============ -->
+  <div class="atmo-title" id="atmo-title" aria-hidden="true" hidden>
+    <span class="atmo-title__script art-font-script" id="atmo-title-script"></span>
   </div>
 
   <!-- ============ 顶栏 ============ -->
@@ -82,6 +84,9 @@
           <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
         </svg>
         <span id="atmosphere-btn-label">45° 氛围</span>
+      </button>
+      <button class="icon-btn icon-btn--wide icon-btn--atmo-tune" id="atmo-tune-btn" title="在45°沉浸模式中实时调节风雪、彩带、树形与艺术字" aria-label="氛围DIY调节">
+        <span>❄️ 风雪/彩带调节</span>
       </button>
       <button class="icon-btn icon-btn--wide" id="tree-reality-btn" title="一键切换虚拟荧光树 / 真实松叶树" aria-label="真实虚拟切换">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -197,14 +202,19 @@
 
         <div class="diy-section">
           <div class="diy-section__label">
-            <span>位置 &amp; 风雪飘摇</span>
+            <span>位置 · 高低胖瘦 &amp; 风雪飘摇</span>
             <button class="diy-mini-link" id="diy-tree-reset" type="button">重置</button>
           </div>
           <div class="diy-sliders">
             <label class="diy-slider"><span>水平 X</span><input type="range" id="diy-tree-x" min="-6" max="6" step="0.2" value="0"><b id="val-tree-x">0</b></label>
             <label class="diy-slider"><span>垂直 Y</span><input type="range" id="diy-tree-y" min="-4" max="4" step="0.2" value="0"><b id="val-tree-y">0</b></label>
-            <label class="diy-slider"><span>大小</span><input type="range" id="diy-tree-scale" min="0.6" max="1.6" step="0.05" value="1"><b id="val-tree-scale">1.0</b></label>
+            <label class="diy-slider"><span>整体大小</span><input type="range" id="diy-tree-scale" min="0.6" max="1.6" step="0.05" value="1"><b id="val-tree-scale">1.00</b></label>
+            <label class="diy-slider"><span>树高 (高低)</span><input type="range" id="diy-tree-height" min="0.55" max="1.65" step="0.05" value="1"><b id="val-tree-height">1.00</b></label>
+            <label class="diy-slider"><span>树宽 (胖瘦)</span><input type="range" id="diy-tree-width" min="0.55" max="1.65" step="0.05" value="1"><b id="val-tree-width">1.00</b></label>
             <label class="diy-slider"><span>风雪强度</span><input type="range" id="diy-wind" min="0" max="2" step="0.1" value="1"><b id="val-wind">1.0</b></label>
+            <label class="diy-slider"><span>风雪速度</span><input type="range" id="diy-snow-speed" min="0.2" max="3" step="0.1" value="1"><b id="val-snow-speed">1.0</b></label>
+            <label class="diy-slider"><span>雪花大小</span><input type="range" id="diy-snow-size" min="0.4" max="2.4" step="0.1" value="1"><b id="val-snow-size">1.0</b></label>
+            <label class="diy-slider"><span>风雪密度</span><input type="range" id="diy-snow-density" min="0.2" max="2" step="0.1" value="1"><b id="val-snow-density">1.0</b></label>
           </div>
           <div class="diy-btn-row" style="margin-top:4px;align-items:center;">
             <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪方向</span>
@@ -329,16 +339,24 @@
             <label class="diy-slider"><span>结束高度</span><input type="range" id="diy-rib-end" min="0.3" max="0.96" step="0.02" value="0.94"><b id="val-rib-end">94%</b></label>
             <label class="diy-slider"><span>起始角度</span><input type="range" id="diy-rib-ang" min="0" max="6.28" step="0.1" value="0"><b id="val-rib-ang">0°</b></label>
             <label class="diy-slider"><span>绕圈数</span><input type="range" id="diy-rib-turns" min="2" max="9" step="0.5" value="5.5"><b id="val-rib-turns">5.5</b></label>
-            <label class="diy-slider"><span>贴合外扩</span><input type="range" id="diy-rib-offset" min="-0.15" max="1.2" step="0.05" value="0.25"><b id="val-rib-offset">0.25</b></label>
-            <label class="diy-slider"><span>彩带宽度</span><input type="range" id="diy-rib-width" min="0.4" max="2.2" step="0.1" value="1"><b id="val-rib-width">1.0</b></label>
+            <label class="diy-slider"><span>贴合外扩</span><input type="range" id="diy-rib-offset" min="-0.15" max="1.2" step="0.05" value="0.22"><b id="val-rib-offset">0.22</b></label>
+            <label class="diy-slider"><span>彩带宽度</span><input type="range" id="diy-rib-width" min="0.4" max="3.0" step="0.05" value="1.35"><b id="val-rib-width">1.35</b></label>
+            <label class="diy-slider"><span>彩带透亮</span><input type="range" id="diy-rib-opacity" min="0.15" max="1.0" step="0.05" value="0.58"><b id="val-rib-opacity">0.58</b></label>
           </div>
-          <div class="diy-switch-row" style="margin-top:4px;">
+          <div class="diy-switch-row" style="margin-top:4px;gap:6px;">
             <label class="diy-switch">
               <input type="checkbox" id="diy-rib-theme-color" checked>
               <span class="diy-switch__track"></span>
-              <span class="diy-switch__text">跟随主题色</span>
+              <span class="diy-switch__text">随主题色</span>
             </label>
-            <input type="color" id="diy-rib-color" value="#ffd56b" title="自定义主彩带颜色" style="width:28px;height:20px;border:0;background:none;cursor:pointer;">
+            <div class="diy-rib-swatches" id="diy-rib-swatches">
+              <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="薄纱樱花粉" style="background:#ff9cd2"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="香槟鎏金" style="background:#ffd56b"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶极光蓝" style="background:#7dd3fc"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="星夜梦幻紫" style="background:#d8b4fe"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁初雪白" style="background:#ffffff"></button>
+            </div>
+            <input type="color" id="diy-rib-color" value="#ff9cd2" title="自定义主彩带颜色" style="width:26px;height:20px;border:0;background:none;cursor:pointer;">
             <button class="diy-mini-link" id="diy-rib-dir-btn" type="button">正向绕</button>
           </div>
         </div>
@@ -476,6 +494,48 @@
           </div>
         </div>
       </div>
+    </div>
+  </aside>
+
+  <!-- ============ 45° 沉浸氛围模式随手微调浮窗 ============ -->
+  <aside class="atmo-tune-pop" id="atmo-tune-pop" hidden aria-label="45° 沉浸风雪与彩带调节">
+    <div class="atmo-tune-pop__head">
+      <span>❄️ 45° 沉浸风雪与彩带 DIY</span>
+      <button class="diy-mini-link" id="atmo-tune-close" type="button">收起</button>
+    </div>
+    <div class="diy-sliders">
+      <label class="diy-slider"><span>风雪速度</span><input type="range" id="atmo-snow-speed" min="0.2" max="3" step="0.1" value="1"><b id="val-atmo-speed">1.0</b></label>
+      <label class="diy-slider"><span>雪花大小</span><input type="range" id="atmo-snow-size" min="0.4" max="2.4" step="0.1" value="1"><b id="val-atmo-size">1.0</b></label>
+      <label class="diy-slider"><span>风雪密度</span><input type="range" id="atmo-snow-density" min="0.2" max="2" step="0.1" value="1"><b id="val-atmo-density">1.0</b></label>
+      <label class="diy-slider"><span>风雪强度</span><input type="range" id="atmo-wind" min="0" max="2" step="0.1" value="1"><b id="val-atmo-wind">1.0</b></label>
+      <label class="diy-slider"><span>树高 (高低)</span><input type="range" id="atmo-tree-height" min="0.55" max="1.65" step="0.05" value="1"><b id="val-atmo-height">1.00</b></label>
+      <label class="diy-slider"><span>树宽 (胖瘦)</span><input type="range" id="atmo-tree-width" min="0.55" max="1.65" step="0.05" value="1"><b id="val-atmo-width">1.00</b></label>
+      <label class="diy-slider"><span>彩带宽度</span><input type="range" id="atmo-rib-width" min="0.4" max="3.0" step="0.05" value="1.35"><b id="val-atmo-ribw">1.35</b></label>
+      <label class="diy-slider"><span>彩带透亮</span><input type="range" id="atmo-rib-opacity" min="0.15" max="1.0" step="0.05" value="0.58"><b id="val-atmo-ribo">0.58</b></label>
+    </div>
+    <div class="diy-btn-row" style="margin-top:6px;align-items:center;">
+      <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪方向</span>
+      <select class="diy-select" id="atmo-wind-dir">
+        <option value="diagonal">斜吹飘雪（45°）</option>
+        <option value="left">向左吹雪</option>
+        <option value="right">向右吹雪</option>
+        <option value="front">迎面吹雪</option>
+        <option value="calm">静谧垂直飘落</option>
+      </select>
+    </div>
+    <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
+      <span style="font-size:10px;color:var(--ivory-soft);">彩带颜色</span>
+      <div class="diy-rib-swatches" id="atmo-rib-swatches">
+        <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="薄纱樱花粉" style="background:#ff9cd2"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="香槟鎏金" style="background:#ffd56b"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶极光蓝" style="background:#7dd3fc"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="星夜梦幻紫" style="background:#d8b4fe"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁初雪白" style="background:#ffffff"></button>
+      </div>
+      <input type="color" id="atmo-rib-color" value="#ff9cd2" style="width:24px;height:18px;border:0;background:none;cursor:pointer;">
+    </div>
+    <div class="diy-btn-row" style="margin-top:8px;">
+      <button class="diy-btn" id="atmo-edit-text-btn" type="button">✍️ 改左上角艺术字 / 字体</button>
     </div>
   </aside>
 
@@ -739,17 +799,31 @@
         </button>
       </div>
       <div class="dedication-editor__body">
-        <label class="dedication-editor__label" for="dedication-input">称呼 / 名字</label>
-        <textarea id="dedication-input" rows="3" placeholder="例如：小雪、亲爱的、致我最爱的人…" spellcheck="false"></textarea>
+        <label class="dedication-editor__label" for="dedication-input">自定义语句（可写 Merry Christmas、Merry Christmas to 谁谁谁，留空则不显示）</label>
+        <textarea id="dedication-input" rows="3" placeholder="例如：Merry Christmas、Merry Christmas to 亲爱的、致最可爱的你（留空则左上角空白）" spellcheck="false"></textarea>
         <div class="dedication-editor__meta">
-          <span>支持中文 · 字数不限（过长会自动缩小，不会挡住圣诞树）</span>
+          <span>支持中英文 · 沉浸模式下自动保留在左上角且与主题色同步</span>
           <span id="dedication-count">0 字</span>
         </div>
+        <div class="dedication-quick-row" id="dedication-quick-presets">
+          <button class="diy-seg-btn" type="button" data-text="Merry Christmas">Merry Christmas</button>
+          <button class="diy-seg-btn" type="button" data-text="Merry Christmas to 亲爱的">Merry Christmas to 亲爱的</button>
+          <button class="diy-seg-btn" type="button" data-text="">清空留白</button>
+        </div>
+        <div class="dedication-editor__label" style="margin-top:12px;">艺术字体样式 DIY（进入 45° 沉浸观感后同步生效）</div>
+        <div class="dedication-font-grid" id="dedication-font-list">
+          <button class="diy-seg-btn art-font-script is-active" type="button" data-font="script">浪漫花体 · Merry</button>
+          <button class="diy-seg-btn art-font-brush" type="button" data-font="brush">手写随笔 · Script</button>
+          <button class="diy-seg-btn art-font-serif" type="button" data-font="serif">星夜雕花 · Noël</button>
+          <button class="diy-seg-btn art-font-calligraphy" type="button" data-font="calligraphy">水墨书法 · 寄语</button>
+          <button class="diy-seg-btn art-font-cute" type="button" data-font="cute">甜润手账 · Sweet</button>
+          <button class="diy-seg-btn art-font-neon" type="button" data-font="neon">极简星芒 · Glow</button>
+        </div>
         <div class="dedication-editor__preview">
-          <span class="dedication-editor__preview-label">效果预览</span>
+          <span class="dedication-editor__preview-label">效果预览（自动跟随树身 / 彩带 / 风雪主题色）</span>
           <div class="dedication">
             <div class="dedication__row">
-              <span class="dedication__name" id="dedication-preview-name"></span>
+              <span class="dedication__name art-font-script" id="dedication-preview-name"></span>
             </div>
           </div>
         </div>

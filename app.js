@@ -118,7 +118,12 @@ const els = {
   diyTreeX: $("diy-tree-x"), valTreeX: $("val-tree-x"),
   diyTreeY: $("diy-tree-y"), valTreeY: $("val-tree-y"),
   diyTreeScale: $("diy-tree-scale"), valTreeScale: $("val-tree-scale"),
+  diyTreeHeight: $("diy-tree-height"), valTreeHeight: $("val-tree-height"),
+  diyTreeWidth: $("diy-tree-width"), valTreeWidth: $("val-tree-width"),
   diyWind: $("diy-wind"), valWind: $("val-wind"),
+  diySnowSpeed: $("diy-snow-speed"), valSnowSpeed: $("val-snow-speed"),
+  diySnowSize: $("diy-snow-size"), valSnowSize: $("val-snow-size"),
+  diySnowDensity: $("diy-snow-density"), valSnowDensity: $("val-snow-density"),
   diyWindDir: $("diy-wind-dir"),
   diyThemes: $("diy-themes"),
   diyCustomColors: $("diy-custom-colors"),
@@ -147,7 +152,9 @@ const els = {
   diyRibTurns: $("diy-rib-turns"), valRibTurns: $("val-rib-turns"),
   diyRibOffset: $("diy-rib-offset"), valRibOffset: $("val-rib-offset"),
   diyRibWidth: $("diy-rib-width"), valRibWidth: $("val-rib-width"),
+  diyRibOpacity: $("diy-rib-opacity"), valRibOpacity: $("val-rib-opacity"),
   diyRibThemeColor: $("diy-rib-theme-color"),
+  diyRibSwatches: $("diy-rib-swatches"),
   diyRibColor: $("diy-rib-color"),
   diyRibDirBtn: $("diy-rib-dir-btn"),
   diyCustomRibCount: $("diy-custom-rib-count"),
@@ -281,6 +288,25 @@ const els = {
   dedicationInput: $("dedication-input"),
   dedicationCount: $("dedication-count"),
   dedicationPreviewName: $("dedication-preview-name"),
+  dedicationFontList: $("dedication-font-list"),
+  dedicationQuickPresets: $("dedication-quick-presets"),
+  atmoTitle: $("atmo-title"),
+  atmoTitleScript: $("atmo-title-script"),
+  atmoTuneBtn: $("atmo-tune-btn"),
+  atmoTunePop: $("atmo-tune-pop"),
+  atmoTuneClose: $("atmo-tune-close"),
+  atmoSnowSpeed: $("atmo-snow-speed"), valAtmoSpeed: $("val-atmo-speed"),
+  atmoSnowSize: $("atmo-snow-size"), valAtmoSize: $("val-atmo-size"),
+  atmoSnowDensity: $("atmo-snow-density"), valAtmoDensity: $("val-atmo-density"),
+  atmoWind: $("atmo-wind"), valAtmoWind: $("val-atmo-wind"),
+  atmoTreeHeight: $("atmo-tree-height"), valAtmoHeight: $("val-atmo-height"),
+  atmoTreeWidth: $("atmo-tree-width"), valAtmoWidth: $("val-atmo-width"),
+  atmoRibWidth: $("atmo-rib-width"), valAtmoRibw: $("val-atmo-ribw"),
+  atmoRibOpacity: $("atmo-rib-opacity"), valAtmoRibo: $("val-atmo-ribo"),
+  atmoWindDir: $("atmo-wind-dir"),
+  atmoRibSwatches: $("atmo-rib-swatches"),
+  atmoRibColor: $("atmo-rib-color"),
+  atmoEditTextBtn: $("atmo-edit-text-btn"),
   wishQuote: $("wish-quote"),
   wishQuoteText: $("wish-quote-text"),
   wishQuoteEn: $("wish-quote-en"),
@@ -304,8 +330,14 @@ function loadDiySettings() {
     if (typeof saved.treePosX === "number") appState.treePosX = saved.treePosX;
     if (typeof saved.treePosY === "number") appState.treePosY = saved.treePosY;
     if (typeof saved.treeScale === "number") appState.treeScale = saved.treeScale;
+    if (typeof saved.treeWidthScale === "number") appState.treeWidthScale = saved.treeWidthScale;
+    if (typeof saved.treeHeightScale === "number") appState.treeHeightScale = saved.treeHeightScale;
     if (typeof saved.windStrength === "number") appState.windStrength = saved.windStrength;
+    if (typeof saved.snowSpeed === "number") appState.snowSpeed = saved.snowSpeed;
+    if (typeof saved.snowSize === "number") appState.snowSize = saved.snowSize;
+    if (typeof saved.snowDensity === "number") appState.snowDensity = saved.snowDensity;
     if (typeof saved.windDir === "string") appState.windDir = saved.windDir;
+    if (typeof saved.dedicationFont === "string") appState.dedicationFont = saved.dedicationFont;
     if (saved.lighting && typeof saved.lighting === "object") Object.assign(appState.lighting, saved.lighting);
     if (typeof saved.ribbon === "boolean") appState.ribbon = saved.ribbon;
     if (saved.ribbonCfg && typeof saved.ribbonCfg === "object") Object.assign(appState.ribbonCfg, saved.ribbonCfg);
@@ -356,8 +388,14 @@ function saveDiySettings() {
       treePosX: appState.treePosX,
       treePosY: appState.treePosY,
       treeScale: appState.treeScale,
+      treeWidthScale: appState.treeWidthScale,
+      treeHeightScale: appState.treeHeightScale,
       windStrength: appState.windStrength,
+      snowSpeed: appState.snowSpeed,
+      snowSize: appState.snowSize,
+      snowDensity: appState.snowDensity,
       windDir: appState.windDir,
+      dedicationFont: appState.dedicationFont,
       lighting: appState.lighting,
       ribbon: appState.ribbon,
       ribbonCfg: appState.ribbonCfg,
@@ -542,9 +580,65 @@ bus.on("ui:toast", ({ msg, dur }) => showToast(msg, dur));
    一·五、题字（To: xxx）
    ============================================================ */
 const DEDICATION_KEY = "xmas-dedication-v2";
+const ART_FONT_KEYS = ["script", "brush", "serif", "calligraphy", "cute", "neon"];
 let dedicationText = "";
 
+function parseHexRgb(hex) {
+  const m = String(hex || "").trim().replace("#", "");
+  const full = m.length === 3 ? m.split("").map(c => c + c).join("") : m;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [255, 213, 107];
+  return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
+}
+function mixHex(hexA, hexB, t) {
+  const [r1, g1, b1] = parseHexRgb(hexA);
+  const [r2, g2, b2] = parseHexRgb(hexB);
+  const r = Math.round(r1 + (r2 - r1) * t);
+  const g = Math.round(g1 + (g2 - g1) * t);
+  const b = Math.round(b1 + (b2 - b1) * t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+function syncTypographyThemeColors() {
+  const themeRibbonMap = {
+    classic: "#ffd56b",
+    pink: "#ff9cd2",
+    blue: "#93d5ff",
+    custom: appState.customGlow || appState.customPrimary || "#ffd56b",
+  };
+  const ribHex = appState.ribbonCfg.useThemeColor !== false
+    ? (themeRibbonMap[appState.theme] || "#ffd56b")
+    : (appState.ribbonCfg.color || "#ff9cd2");
+  const L = appState.lighting || {};
+  const snowHex = L.snowTint === "gold"
+    ? "#ffe08a"
+    : L.snowTint === "aurora"
+      ? (L.auroraColor1 || "#34d399")
+      : (L.rimColor || ribHex);
+  // 自定义彩带色时直接与彩带保持纯正一致；随主题色时融合主题彩带与风雪光色
+  const isCustomRib = appState.ribbonCfg.useThemeColor === false;
+  const accentRgb = isCustomRib ? mixHex(ribHex, ribHex, 0) : mixHex(ribHex, snowHex, 0.25);
+  const nums = accentRgb.match(/\d+/g)?.map(Number) || [255, 213, 107];
+  const accentHex = "#" + nums.map(n => n.toString(16).padStart(2, "0")).join("");
+  root.style.setProperty("--sync-text-start", mixHex("#ffffff", accentHex, 0.14));
+  root.style.setProperty("--sync-text-mid", mixHex("#ffffff", accentHex, 0.55));
+  root.style.setProperty("--sync-text-end", accentHex);
+  root.style.setProperty("--sync-text-glow", `rgba(${nums[0]}, ${nums[1]}, ${nums[2]}, 0.62)`);
+}
+
+function applyDedicationFont(fontKey) {
+  const key = ART_FONT_KEYS.includes(fontKey) ? fontKey : "script";
+  appState.dedicationFont = key;
+  const targets = [els.dedicationName, els.dedicationPreviewName, els.atmoTitleScript].filter(Boolean);
+  for (const el of targets) {
+    for (const k of ART_FONT_KEYS) el.classList.remove(`art-font-${k}`);
+    el.classList.add(`art-font-${key}`);
+  }
+  els.dedicationFontList?.querySelectorAll(".diy-seg-btn").forEach(b => {
+    b.classList.toggle("is-active", b.dataset.font === key);
+  });
+}
+
 function fitName(el, text) {
+  if (!el) return;
   const chars = [...(text || "")];
   const n = chars.length;
   const width = chars.reduce((s, c) => s + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(c) ? 1 : 0.58), 0) || 1;
@@ -559,25 +653,44 @@ function fitName(el, text) {
   el.style.letterSpacing = n > 24 ? "0.01em" : "0.03em";
 }
 
+function fitAtmoText(el, text) {
+  if (!el) return;
+  const chars = [...(text || "")];
+  const width = chars.reduce((s, c) => s + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(c) ? 1.15 : 0.62), 0) || 1;
+  const isNarrow = window.innerWidth <= 720;
+  const maxFont = isNarrow ? 34 : 58;
+  const minFont = isNarrow ? 18 : 22;
+  const maxSpan = isNarrow ? 10 : 14;
+  let size = maxFont;
+  if (width > maxSpan) size = (maxFont * maxSpan) / width;
+  size = Math.max(minFont, Math.min(maxFont, Math.round(size)));
+  el.style.setProperty("--atmo-size", size + "px");
+}
+
 function applyDedication(text) {
   dedicationText = (text ?? "").trim();
   els.dedicationName.textContent = dedicationText;
   els.dedicationPreviewName.textContent = dedicationText;
+  if (els.atmoTitleScript) els.atmoTitleScript.textContent = dedicationText;
+  if (els.atmoTitle) els.atmoTitle.hidden = !dedicationText;
   fitName(els.dedicationName, dedicationText);
   fitName(els.dedicationPreviewName, dedicationText);
+  fitAtmoText(els.atmoTitleScript, dedicationText);
 }
 
 function saveDedication() {
   const value = els.dedicationInput.value.trim();
   applyDedication(value);
+  saveDiySettings();
   try { localStorage.setItem(DEDICATION_KEY, dedicationText); } catch (e) {}
   closeDedicationEditor();
-  showToast(value ? "这份心意，已刻上这棵树 ✦" : "已清空题字", 2400);
+  showToast(value ? "这份心意，已刻上这棵树 ✦" : "已清空自定义文字", 2400);
 }
 
 function openDedicationEditor() {
   els.dedicationInput.value = dedicationText;
   updateDedicationCount();
+  applyDedicationFont(appState.dedicationFont);
   fitName(els.dedicationPreviewName, dedicationText);
   els.dedicationEditor.classList.add("is-open");
   root.classList.add("panel-open");
@@ -600,17 +713,34 @@ els.dedicationInput.addEventListener("input", () => {
   fitName(els.dedicationPreviewName, els.dedicationInput.value);
   els.dedicationPreviewName.textContent = els.dedicationInput.value;
 });
+els.dedicationQuickPresets?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-text]");
+  if (!btn) return;
+  els.dedicationInput.value = btn.dataset.text || "";
+  updateDedicationCount();
+  fitName(els.dedicationPreviewName, els.dedicationInput.value);
+  els.dedicationPreviewName.textContent = els.dedicationInput.value;
+});
+els.dedicationFontList?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-font]");
+  if (!btn) return;
+  applyDedicationFont(btn.dataset.font);
+  saveDiySettings();
+});
 els.dedicationInput.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); saveDedication(); }
 });
 window.addEventListener("resize", () => {
   fitName(els.dedicationName, dedicationText);
+  fitAtmoText(els.atmoTitleScript, dedicationText);
   if (els.dedicationEditor.classList.contains("is-open")) fitName(els.dedicationPreviewName, els.dedicationInput.value);
 });
 (() => {
   let saved = "";
   try { saved = localStorage.getItem(DEDICATION_KEY) ?? ""; } catch (e) {}
   applyDedication(saved);
+  applyDedicationFont(appState.dedicationFont);
+  syncTypographyThemeColors();
 })();
 
 /* ============================================================
@@ -1610,7 +1740,27 @@ function syncDiyUI() {
   els.diyTreeX.value = String(appState.treePosX); els.valTreeX.textContent = Number(appState.treePosX).toFixed(1);
   els.diyTreeY.value = String(appState.treePosY); els.valTreeY.textContent = Number(appState.treePosY).toFixed(1);
   els.diyTreeScale.value = String(appState.treeScale); els.valTreeScale.textContent = Number(appState.treeScale).toFixed(2);
+  if (els.diyTreeHeight) {
+    els.diyTreeHeight.value = String(appState.treeHeightScale ?? 1);
+    els.valTreeHeight.textContent = Number(appState.treeHeightScale ?? 1).toFixed(2);
+  }
+  if (els.diyTreeWidth) {
+    els.diyTreeWidth.value = String(appState.treeWidthScale ?? 1);
+    els.valTreeWidth.textContent = Number(appState.treeWidthScale ?? 1).toFixed(2);
+  }
   els.diyWind.value = String(appState.windStrength); els.valWind.textContent = Number(appState.windStrength).toFixed(1);
+  if (els.diySnowSpeed) {
+    els.diySnowSpeed.value = String(appState.snowSpeed ?? 1);
+    els.valSnowSpeed.textContent = Number(appState.snowSpeed ?? 1).toFixed(1);
+  }
+  if (els.diySnowSize) {
+    els.diySnowSize.value = String(appState.snowSize ?? 1);
+    els.valSnowSize.textContent = Number(appState.snowSize ?? 1).toFixed(1);
+  }
+  if (els.diySnowDensity) {
+    els.diySnowDensity.value = String(appState.snowDensity ?? 1);
+    els.valSnowDensity.textContent = Number(appState.snowDensity ?? 1).toFixed(1);
+  }
   els.diyWindDir.value = appState.windDir || "diagonal";
 
   // 主题
@@ -1655,10 +1805,30 @@ function syncDiyUI() {
   els.diyRibOffset.value = String(appState.ribbonCfg.offset);
   els.valRibOffset.textContent = Number(appState.ribbonCfg.offset).toFixed(2);
   els.diyRibWidth.value = String(appState.ribbonCfg.width);
-  els.valRibWidth.textContent = Number(appState.ribbonCfg.width).toFixed(1);
+  els.valRibWidth.textContent = Number(appState.ribbonCfg.width).toFixed(2);
+  if (els.diyRibOpacity) {
+    els.diyRibOpacity.value = String(appState.ribbonCfg.opacity ?? 0.58);
+    els.valRibOpacity.textContent = Number(appState.ribbonCfg.opacity ?? 0.58).toFixed(2);
+  }
   els.diyRibThemeColor.checked = appState.ribbonCfg.useThemeColor !== false;
-  els.diyRibColor.value = appState.ribbonCfg.color || "#ffd56b";
+  els.diyRibColor.value = appState.ribbonCfg.color || "#ff9cd2";
   els.diyRibDirBtn.textContent = (appState.ribbonCfg.direction ?? 1) >= 0 ? "正向绕" : "反向绕";
+
+  // 同步 45° 沉浸浮窗控件数值
+  if (els.atmoSnowSpeed) {
+    els.atmoSnowSpeed.value = String(appState.snowSpeed ?? 1); els.valAtmoSpeed.textContent = Number(appState.snowSpeed ?? 1).toFixed(1);
+    els.atmoSnowSize.value = String(appState.snowSize ?? 1); els.valAtmoSize.textContent = Number(appState.snowSize ?? 1).toFixed(1);
+    els.atmoSnowDensity.value = String(appState.snowDensity ?? 1); els.valAtmoDensity.textContent = Number(appState.snowDensity ?? 1).toFixed(1);
+    els.atmoWind.value = String(appState.windStrength ?? 1); els.valAtmoWind.textContent = Number(appState.windStrength ?? 1).toFixed(1);
+    els.atmoTreeHeight.value = String(appState.treeHeightScale ?? 1); els.valAtmoHeight.textContent = Number(appState.treeHeightScale ?? 1).toFixed(2);
+    els.atmoTreeWidth.value = String(appState.treeWidthScale ?? 1); els.valAtmoWidth.textContent = Number(appState.treeWidthScale ?? 1).toFixed(2);
+    els.atmoRibWidth.value = String(appState.ribbonCfg.width ?? 1.35); els.valAtmoRibw.textContent = Number(appState.ribbonCfg.width ?? 1.35).toFixed(2);
+    els.atmoRibOpacity.value = String(appState.ribbonCfg.opacity ?? 0.58); els.valAtmoRibo.textContent = Number(appState.ribbonCfg.opacity ?? 0.58).toFixed(2);
+    els.atmoWindDir.value = appState.windDir || "diagonal";
+    els.atmoRibColor.value = appState.ribbonCfg.color || "#ff9cd2";
+  }
+  applyDedicationFont(appState.dedicationFont);
+  syncTypographyThemeColors();
 
   syncCustomRibbonDiyUI();
   syncGiftDiyUI();
@@ -1707,12 +1877,20 @@ els.diyTopperStyles.addEventListener("click", (e) => {
   syncDiyUI();
   saveDiySettings();
 });
-[els.diyTreeX, els.diyTreeY, els.diyTreeScale, els.diyWind].forEach(inp => {
+[
+  els.diyTreeX, els.diyTreeY, els.diyTreeScale, els.diyTreeHeight, els.diyTreeWidth,
+  els.diyWind, els.diySnowSpeed, els.diySnowSize, els.diySnowDensity,
+].filter(Boolean).forEach(inp => {
   inp.addEventListener("input", () => {
     appState.treePosX = Number(els.diyTreeX.value);
     appState.treePosY = Number(els.diyTreeY.value);
     appState.treeScale = Number(els.diyTreeScale.value);
+    appState.treeHeightScale = Number(els.diyTreeHeight?.value ?? 1);
+    appState.treeWidthScale = Number(els.diyTreeWidth?.value ?? 1);
     appState.windStrength = Number(els.diyWind.value);
+    appState.snowSpeed = Number(els.diySnowSpeed?.value ?? 1);
+    appState.snowSize = Number(els.diySnowSize?.value ?? 1);
+    appState.snowDensity = Number(els.diySnowDensity?.value ?? 1);
     applyTreeStageTransform();
     syncDiyUI();
     saveDiySettings();
@@ -1721,15 +1899,19 @@ els.diyTopperStyles.addEventListener("click", (e) => {
 els.diyWindDir.addEventListener("change", () => {
   appState.windDir = els.diyWindDir.value;
   applyLightingSettings();
+  syncDiyUI();
   saveDiySettings();
 });
 els.diyTreeReset.addEventListener("click", () => {
-  appState.treePosX = 0; appState.treePosY = 0; appState.treeScale = 1; appState.windStrength = 1; appState.windDir = "diagonal";
+  appState.treePosX = 0; appState.treePosY = 0; appState.treeScale = 1;
+  appState.treeHeightScale = 1; appState.treeWidthScale = 1;
+  appState.windStrength = 1; appState.snowSpeed = 1; appState.snowSize = 1; appState.snowDensity = 1;
+  appState.windDir = "diagonal";
   applyTreeStageTransform();
   applyLightingSettings();
   syncDiyUI();
   saveDiySettings();
-  showToast("已重置圣诞树位置与风雪");
+  showToast("已重置圣诞树高低胖瘦与风雪");
 });
 
 // 主题
@@ -1797,7 +1979,7 @@ els.diyRibbonToggle.addEventListener("change", () => {
   setRibbonVisible(els.diyRibbonToggle.checked);
   saveDiySettings();
 });
-[els.diyRibStart, els.diyRibEnd, els.diyRibAng, els.diyRibTurns, els.diyRibOffset, els.diyRibWidth].forEach(inp => {
+[els.diyRibStart, els.diyRibEnd, els.diyRibAng, els.diyRibTurns, els.diyRibOffset, els.diyRibWidth, els.diyRibOpacity].filter(Boolean).forEach(inp => {
   inp.addEventListener("input", () => {
     appState.ribbonCfg.startT = Number(els.diyRibStart.value);
     appState.ribbonCfg.endT = Number(els.diyRibEnd.value);
@@ -1805,6 +1987,7 @@ els.diyRibbonToggle.addEventListener("change", () => {
     appState.ribbonCfg.turns = Number(els.diyRibTurns.value);
     appState.ribbonCfg.offset = Number(els.diyRibOffset.value);
     appState.ribbonCfg.width = Number(els.diyRibWidth.value);
+    appState.ribbonCfg.opacity = Number(els.diyRibOpacity?.value ?? 0.58);
     rebuildRibbon();
     syncDiyUI();
     saveDiySettings();
@@ -1812,11 +1995,20 @@ els.diyRibbonToggle.addEventListener("change", () => {
 });
 els.diyRibThemeColor.addEventListener("change", () => {
   appState.ribbonCfg.useThemeColor = els.diyRibThemeColor.checked;
+  syncTypographyThemeColors();
   saveDiySettings();
 });
 els.diyRibColor.addEventListener("input", () => {
   appState.ribbonCfg.useThemeColor = false;
   appState.ribbonCfg.color = els.diyRibColor.value;
+  syncDiyUI();
+  saveDiySettings();
+});
+els.diyRibSwatches?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-color]");
+  if (!btn) return;
+  appState.ribbonCfg.useThemeColor = false;
+  appState.ribbonCfg.color = btn.dataset.color;
   syncDiyUI();
   saveDiySettings();
 });
@@ -1827,7 +2019,7 @@ els.diyRibDirBtn.addEventListener("click", () => {
   saveDiySettings();
 });
 els.diyRibbonReset.addEventListener("click", () => {
-  Object.assign(appState.ribbonCfg, { startT: 0.04, endT: 0.94, startAngle: 0, turns: 5.5, direction: 1, offset: 0.25, width: 1.0, useThemeColor: true });
+  Object.assign(appState.ribbonCfg, { startT: 0.04, endT: 0.94, startAngle: 0, turns: 5.5, direction: 1, offset: 0.22, width: 1.35, opacity: 0.58, useThemeColor: true });
   rebuildRibbon();
   syncDiyUI();
   saveDiySettings();
@@ -2205,10 +2397,66 @@ function enterAtmosphereMode() {
 function exitAtmosphereMode() {
   if (appState.experienceMode !== "atmosphere") return;
   atmoHandWakeFrames = 0;
+  if (els.atmoTunePop) els.atmoTunePop.hidden = true;
   setAtmosphereMode(false);
   updateModeUI();
   showToast("已回到交互模式", 1600);
 }
+
+// 45° 沉浸氛围模式随手微调浮窗事件绑定
+els.atmoTuneBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (!els.atmoTunePop) return;
+  els.atmoTunePop.hidden = !els.atmoTunePop.hidden;
+  syncDiyUI();
+});
+els.atmoTuneClose?.addEventListener("click", () => { if (els.atmoTunePop) els.atmoTunePop.hidden = true; });
+els.atmoEditTextBtn?.addEventListener("click", () => {
+  if (els.atmoTunePop) els.atmoTunePop.hidden = true;
+  openDedicationEditor();
+});
+[els.atmoSnowSpeed, els.atmoSnowSize, els.atmoSnowDensity, els.atmoWind, els.atmoTreeHeight, els.atmoTreeWidth].filter(Boolean).forEach(inp => {
+  inp.addEventListener("input", () => {
+    appState.snowSpeed = Number(els.atmoSnowSpeed.value);
+    appState.snowSize = Number(els.atmoSnowSize.value);
+    appState.snowDensity = Number(els.atmoSnowDensity.value);
+    appState.windStrength = Number(els.atmoWind.value);
+    appState.treeHeightScale = Number(els.atmoTreeHeight.value);
+    appState.treeWidthScale = Number(els.atmoTreeWidth.value);
+    applyTreeStageTransform();
+    syncDiyUI();
+    saveDiySettings();
+  });
+});
+[els.atmoRibWidth, els.atmoRibOpacity].filter(Boolean).forEach(inp => {
+  inp.addEventListener("input", () => {
+    appState.ribbonCfg.width = Number(els.atmoRibWidth.value);
+    appState.ribbonCfg.opacity = Number(els.atmoRibOpacity.value);
+    rebuildRibbon();
+    syncDiyUI();
+    saveDiySettings();
+  });
+});
+els.atmoWindDir?.addEventListener("change", () => {
+  appState.windDir = els.atmoWindDir.value;
+  applyLightingSettings();
+  syncDiyUI();
+  saveDiySettings();
+});
+els.atmoRibColor?.addEventListener("input", () => {
+  appState.ribbonCfg.useThemeColor = false;
+  appState.ribbonCfg.color = els.atmoRibColor.value;
+  syncDiyUI();
+  saveDiySettings();
+});
+els.atmoRibSwatches?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-color]");
+  if (!btn) return;
+  appState.ribbonCfg.useThemeColor = false;
+  appState.ribbonCfg.color = btn.dataset.color;
+  syncDiyUI();
+  saveDiySettings();
+});
 
 els.atmosphereBtn.addEventListener("click", () => {
   if (appState.experienceMode === "atmosphere") exitAtmosphereMode();
@@ -2398,6 +2646,7 @@ async function initShareBoot() {
       rebuildRibbon, syncCustomRibbonsFromState, syncGiftsFromState,
       setGiftsVisible, addPhoto, clearPhotos, applyDedication,
     });
+    applyDedicationFont(appState.dedicationFont);
     syncDiyUI();
     if (els.sharedBanner) els.sharedBanner.hidden = false;
   };

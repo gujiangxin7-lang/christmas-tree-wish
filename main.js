@@ -86,7 +86,7 @@ const THEMES = {
     rings: [new THREE.Color(0xffe08a), new THREE.Color(0xffc970), new THREE.Color(0xfff0b8), new THREE.Color(0xffd27a)],
     heart: new THREE.Color(0xffb4d8),
     heartGlow: new THREE.Color(0xffdba8),
-    ribbon: new THREE.Color(0xffe18e),
+    ribbon: new THREE.Color(0xff9cd2),
   },
   blue: {
     bottom: new THREE.Color(0x3d8fd6),
@@ -1000,12 +1000,13 @@ function buildStars() {
 
 /** 广域风雪飘摇粒子（支持风向选择 & 灯光色彩联动） */
 function buildSnow() {
-  const N = 4600;
+  const N = 9000;
   const start = new Float32Array(N * 3);
   const sizes = new Float32Array(N);
   const speeds = new Float32Array(N);
   const phases = new Float32Array(N);
   const tints = new Float32Array(N);
+  const densities = new Float32Array(N);
 
   for (let i = 0; i < N; i++) {
     start[i * 3] = rand(-34, 34);
@@ -1016,6 +1017,7 @@ function buildSnow() {
     speeds[i] = rand(0.85, 2.05);
     phases[i] = rand(0, Math.PI * 2);
     tints[i] = Math.random();
+    densities[i] = Math.random();
   }
 
   const geo = new THREE.BufferGeometry();
@@ -1024,12 +1026,16 @@ function buildSnow() {
   geo.setAttribute("aSpeed", new THREE.BufferAttribute(speeds, 1));
   geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
   geo.setAttribute("aTint", new THREE.BufferAttribute(tints, 1));
+  geo.setAttribute("aDensity", new THREE.BufferAttribute(densities, 1));
 
   snowUniforms = {
     uTime: { value: 0 },
+    uSnowTime: { value: 0 },
     uDpr: { value: Math.min(window.devicePixelRatio || 1, 2) },
     uAtmoMix: { value: 0 },
     uWind: { value: appState.windStrength },
+    uSnowSize: { value: appState.snowSize ?? 1.0 },
+    uSnowDensity: { value: appState.snowDensity ?? 1.0 },
     uWindVec: { value: new THREE.Vector2(2.6, 1.0) },
     uSnowAccent: { value: new THREE.Color(appState.lighting.rimColor) },
     uTintAmount: { value: 0.36 },
@@ -1042,10 +1048,14 @@ function buildSnow() {
       attribute float aSpeed;
       attribute float aPhase;
       attribute float aTint;
+      attribute float aDensity;
       uniform float uTime;
+      uniform float uSnowTime;
       uniform float uDpr;
       uniform float uAtmoMix;
       uniform float uWind;
+      uniform float uSnowSize;
+      uniform float uSnowDensity;
       uniform vec2 uWindVec;
       varying float vAlpha;
       varying float vTint;
@@ -1053,9 +1063,9 @@ function buildSnow() {
       void main() {
         vec3 p = position;
         float wind = uWind * (0.85 + 0.65 * uAtmoMix);
-        float tx = position.x + uTime * aSpeed * uWindVec.x * wind + sin(uTime * 0.85 + aPhase) * (1.2 + wind * 0.85);
-        float tz = position.z + uTime * aSpeed * uWindVec.y * wind + cos(uTime * 0.7 + aPhase * 1.3) * (1.0 + wind * 0.6);
-        float ty = position.y - uTime * aSpeed * (1.35 + 0.45 * wind);
+        float tx = position.x + uSnowTime * aSpeed * uWindVec.x * wind + sin(uTime * 0.85 + aPhase) * (1.2 + wind * 0.85);
+        float tz = position.z + uSnowTime * aSpeed * uWindVec.y * wind + cos(uTime * 0.7 + aPhase * 1.3) * (1.0 + wind * 0.6);
+        float ty = position.y - uSnowTime * aSpeed * (1.35 + 0.45 * wind);
 
         p.x = mod(tx + 34.0, 68.0) - 34.0;
         p.z = mod(tz + 34.0, 68.0) - 34.0;
@@ -1063,13 +1073,15 @@ function buildSnow() {
 
         float edgeY = smoothstep(-10.0, -6.5, p.y) * (1.0 - smoothstep(20.0, 26.0, p.y));
         float edgeXZ = (1.0 - smoothstep(27.0, 34.0, abs(p.x))) * (1.0 - smoothstep(27.0, 34.0, abs(p.z)));
+        float dThresh = clamp(uSnowDensity * 0.5, 0.05, 1.02);
+        float densityMask = smoothstep(dThresh, max(0.01, dThresh - 0.08), aDensity);
         float isBig = step(5.5, aSize);
         vBokeh = isBig;
-        vAlpha = edgeY * edgeXZ * (0.72 + 0.28 * uAtmoMix) * (isBig > 0.5 ? 0.40 : 0.96) * (0.72 + 0.28 * sin(uTime * 2.1 + aPhase));
+        vAlpha = densityMask * edgeY * edgeXZ * (0.72 + 0.28 * uAtmoMix) * (isBig > 0.5 ? 0.42 : 0.96) * (0.72 + 0.28 * sin(uTime * 2.1 + aPhase));
         vTint = aTint;
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = aSize * (1.0 + uAtmoMix * 0.35) * uDpr * (108.0 / max(-mv.z, 0.1));
+        gl_PointSize = aSize * uSnowSize * (1.0 + uAtmoMix * 0.35) * uDpr * (108.0 / max(-mv.z, 0.1));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -1115,7 +1127,7 @@ function buildRibbonGeometry() {
   const dir = Number(cfg.direction || 1) >= 0 ? 1 : -1;
   const turns = clamp(cfg.turns, 1.5, 10);
   const offset = clamp(cfg.offset, -0.3, 1.5);
-  const widthMul = clamp(cfg.width, 0.4, 2.5);
+  const widthMul = clamp(cfg.width, 0.4, 3.2);
 
   const posTree = new Float32Array((SEGMENTS + 1) * 2 * 3);
   const posScatter = new Float32Array((SEGMENTS + 1) * 2 * 3);
@@ -1134,7 +1146,7 @@ function buildRibbonGeometry() {
 
     const nx = Math.cos(angle);
     const nz = Math.sin(angle);
-    const halfW = lerp(0.16, 0.075, u) * widthMul;
+    const halfW = lerp(0.20, 0.095, u) * widthMul;
 
     const sr = r * 2.1 + 2.5;
     const sx = Math.cos(angle * 0.85) * sr;
@@ -1175,6 +1187,7 @@ function buildRibbon() {
     uSpread: { value: 0 },
     uFade: { value: 1 },
     uAtmoMix: { value: 0 },
+    uOpacity: { value: appState.ribbonCfg.opacity ?? 0.58 },
     uColor: { value: curPalette.ribbon.clone() },
   };
 
@@ -1201,16 +1214,19 @@ function buildRibbon() {
       uniform float uSpread;
       uniform float uFade;
       uniform float uAtmoMix;
+      uniform float uOpacity;
       uniform vec3 uColor;
       varying vec2 vUv;
       void main() {
-        float edge = 1.0 - abs(vUv.y - 0.5) * 2.0;
-        float core = pow(clamp(edge, 0.0, 1.0), 1.6);
-        float rim = smoothstep(0.0, 0.35, edge);
+        float yNorm = abs(vUv.y - 0.5) * 2.0;
+        float edgeGlow = pow(smoothstep(0.32, 0.92, yNorm), 1.35) * smoothstep(1.0, 0.88, yNorm);
+        float sheerVeil = (1.0 - smoothstep(0.0, 1.0, yNorm)) * 0.36 + 0.16;
         float ends = smoothstep(0.0, 0.05, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
-        float shimmer = 0.78 + 0.22 * sin(vUv.x * 38.0 - uTime * 3.5);
-        vec3 lit = mix(uColor, vec3(1.0, 0.98, 0.94), core * 0.55);
-        float alpha = (core * 0.78 + rim * 0.36) * ends * shimmer * uFade * (1.0 - 0.45 * uSpread);
+        float shimmer = 0.80 + 0.20 * sin(vUv.x * 42.0 - uTime * 3.2);
+        float sparkle = smoothstep(0.92, 0.995, sin(vUv.x * 190.0 + yNorm * 19.0 + uTime * 2.4));
+        vec3 lit = mix(uColor, vec3(1.0, 0.97, 0.99), edgeGlow * 0.62 + sparkle * 0.75);
+        float atmoBoost = 1.0 + uAtmoMix * 0.12;
+        float alpha = (sheerVeil * 0.56 + edgeGlow * 0.92 + sparkle * 0.45) * ends * shimmer * uOpacity * atmoBoost * uFade * (1.0 - 0.42 * uSpread);
         gl_FragColor = vec4(lit, clamp(alpha, 0.0, 1.0));
       }
     `,
@@ -1815,7 +1831,15 @@ export function setAtmosphereMode(on) {
 export function applyTreeStageTransform() {
   if (!treeStage) return;
   treeStage.position.set(appState.treePosX, appState.treePosY, 0);
-  treeStage.scale.setScalar(clamp(appState.treeScale, 0.5, 1.8));
+  const s = clamp(appState.treeScale ?? 1, 0.5, 1.8);
+  const w = clamp(appState.treeWidthScale ?? 1, 0.55, 1.65);
+  const h = clamp(appState.treeHeightScale ?? 1, 0.55, 1.65);
+  treeStage.scale.set(s * w, s * h, s * w);
+  // 适度补偿树顶星/心比例，避免树身拉高变宽时顶饰被明显拉扁
+  const compX = Math.pow(h / w, 0.35);
+  const compY = Math.pow(w / h, 0.35);
+  if (starGroup) starGroup.scale.set(compX, compY, compX);
+  if (heartGroup) heartGroup.scale.set(compX, compY, compX);
 }
 
 export function applyLightingSettings() {
@@ -1883,6 +1907,7 @@ export function applyLightingSettings() {
 let spreadCur = 0;
 let scaleCur = 1;
 let spinCur = 0;
+let snowTime = 0;
 let fadeCur = 1;
 let treePitch = 0;
 let treePitchCur = 0;
@@ -1948,18 +1973,23 @@ function updateThemeAndAtmosphere(dt, time) {
   if (ribbonUniforms) {
     const ribTarget = appState.ribbonCfg.useThemeColor !== false
       ? curPalette.ribbon
-      : _c3.set(appState.ribbonCfg.color || "#ffd56b");
+      : _c3.set(appState.ribbonCfg.color || "#ff9cd2");
     ribbonUniforms.uColor.value.lerp(ribTarget, cRate);
     ribbonUniforms.uAtmoMix.value = atmoMix;
+    ribbonUniforms.uOpacity.value = clamp(appState.ribbonCfg.opacity ?? 0.58, 0.12, 1.0);
     ribbonUniforms.uTime.value = time;
     ribbonUniforms.uSpread.value = spreadCur;
     ribbonUniforms.uFade.value = fadeCur;
   }
 
   if (snowUniforms) {
+    snowTime += dt * clamp(appState.snowSpeed ?? 1.0, 0.15, 3.5);
     snowUniforms.uTime.value = time;
+    snowUniforms.uSnowTime.value = snowTime;
     snowUniforms.uAtmoMix.value = atmoMix;
     snowUniforms.uWind.value = appState.windStrength;
+    snowUniforms.uSnowSize.value = clamp(appState.snowSize ?? 1.0, 0.35, 2.6);
+    snowUniforms.uSnowDensity.value = clamp(appState.snowDensity ?? 1.0, 0.15, 2.0);
   }
 
   if (auroraUniforms) {

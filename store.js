@@ -204,10 +204,18 @@ export const appState = {
   treePosX: 0,
   treePosY: 0,
   treeScale: 1,
+  treeWidthScale: 1.0,           // 0.55 .. 1.65 (胖瘦)
+  treeHeightScale: 1.0,          // 0.55 .. 1.65 (高低)
 
-  // 风雪飘摇强度与方向
+  // 风雪飘摇强度、速度、大小、密度与方向
   windStrength: 1.0,             // 0 .. 2.0
+  snowSpeed: 1.0,                // 0.2 .. 3.0
+  snowSize: 1.0,                 // 0.4 .. 2.4
+  snowDensity: 1.0,              // 0.2 .. 2.0
   windDir: "diagonal",           // "diagonal" | "left" | "right" | "front" | "calm"
+
+  // 左上角 / 左侧自定义艺术字体预设
+  dedicationFont: "script",      // "script" | "brush" | "serif" | "calligraphy" | "cute" | "neon"
 
   // 背景与舞台灯光自定义
   lighting: {
@@ -223,9 +231,10 @@ export const appState = {
     startAngle: 0,
     turns: 5.5,
     direction: 1,                // 1 顺向 | -1 反向
-    offset: 0.25,
-    width: 1.0,
-    color: "#ffd56b",
+    offset: 0.22,
+    width: 1.35,
+    opacity: 0.58,
+    color: "#ff9cd2",
     useThemeColor: true,
   },
 
