@@ -115,6 +115,7 @@ const els = {
   diyOrnamentsToggle: $("diy-ornaments-toggle"),
   diyTopperStyles: $("diy-topper-styles"),
   diyAuroraSeg: $("diy-aurora-seg"),
+  diyAuroraPresets: $("diy-aurora-presets"),
   diyTreeReset: $("diy-tree-reset"),
   diyTreeX: $("diy-tree-x"), valTreeX: $("val-tree-x"),
   diyTreeY: $("diy-tree-y"), valTreeY: $("val-tree-y"),
@@ -310,6 +311,7 @@ const els = {
   atmoSnowSwatches: $("atmo-snow-swatches"),
   atmoSnowColor: $("atmo-snow-color"),
   atmoAuroraSeg: $("atmo-aurora-seg"),
+  atmoAuroraPresets: $("atmo-aurora-presets"),
   atmoAuroraInt: $("atmo-aurora-int"), valAtmoAurora: $("val-atmo-aurora"),
   atmoRibSwatches: $("atmo-rib-swatches"),
   atmoRibColor: $("atmo-rib-color"),
@@ -347,9 +349,13 @@ function loadDiySettings() {
     if (typeof saved.dedicationFont === "string") appState.dedicationFont = saved.dedicationFont;
     if (saved.lighting && typeof saved.lighting === "object") {
       Object.assign(appState.lighting, saved.lighting);
-      // 兼容旧缓存：旧默认 aurora(#18e09e)+auto 会让风雪发绿，升级为柔和星夜蓝极光+纯白雪
+      // 兼容旧缓存：更新旧默认柔和极光为高表现力北极绿紫垂直光柱极光，同时保持纯白雪
       if (saved.lighting.preset === "aurora" && !saved.lighting.snowColor) {
         Object.assign(appState.lighting, LIGHTING_PRESETS.aurora);
+      } else if (saved.lighting.preset === "aurora" && saved.lighting.auroraColor1 === "#38bdf8" && saved.lighting.auroraIntensity === 0.36) {
+        appState.lighting.auroraColor1 = LIGHTING_PRESETS.aurora.auroraColor1;
+        appState.lighting.auroraColor2 = LIGHTING_PRESETS.aurora.auroraColor2;
+        appState.lighting.auroraIntensity = LIGHTING_PRESETS.aurora.auroraIntensity;
       }
     }
     if (typeof saved.ribbon === "boolean") appState.ribbon = saved.ribbon;
@@ -2007,6 +2013,20 @@ function setAuroraEnabledDIY(on) {
   seg?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-aurora]");
     if (btn) setAuroraEnabledDIY(btn.dataset.aurora === "on");
+  });
+});
+[els.diyAuroraPresets, els.atmoAuroraPresets].forEach(wrap => {
+  wrap?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-c1]");
+    if (!btn) return;
+    appState.lighting.auroraEnabled = true;
+    appState.lighting.auroraColor1 = btn.dataset.c1;
+    appState.lighting.auroraColor2 = btn.dataset.c2;
+    if ((appState.lighting.auroraIntensity ?? 0) < 0.7) appState.lighting.auroraIntensity = 0.95;
+    applyLightingSettings();
+    syncDiyUI();
+    saveDiySettings();
+    showToast(`已切换极光配色：${btn.title} ✨`, 1500);
   });
 });
 els.atmoAuroraInt?.addEventListener("input", () => {

@@ -205,6 +205,15 @@
               <button class="diy-seg-btn" data-aurora="off" type="button">🌌 不加极光</button>
             </div>
           </div>
+          <div class="diy-switch-row" style="margin-top:4px;gap:5px;">
+            <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">极光配色</span>
+            <div class="diy-rib-swatches" id="diy-aurora-presets">
+              <button class="diy-swatch-dot" type="button" data-c1="#1cf4a8" data-c2="#7c5cff" title="经典北极绿紫" style="background:linear-gradient(135deg,#1cf4a8,#7c5cff)"></button>
+              <button class="diy-swatch-dot" type="button" data-c1="#ff66b2" data-c2="#7c3aed" title="浪漫樱粉极光" style="background:linear-gradient(135deg,#ff66b2,#7c3aed)"></button>
+              <button class="diy-swatch-dot" type="button" data-c1="#38bdf8" data-c2="#a855f7" title="冰晶蓝紫极光" style="background:linear-gradient(135deg,#38bdf8,#a855f7)"></button>
+              <button class="diy-swatch-dot" type="button" data-c1="#ffd56b" data-c2="#fb7185" title="极地鎏金晚霞" style="background:linear-gradient(135deg,#ffd56b,#fb7185)"></button>
+            </div>
+          </div>
         </div>
 
         <div class="diy-section">
@@ -562,7 +571,16 @@
       </div>
     </div>
     <div class="diy-sliders" style="margin-top:4px;">
-      <label class="diy-slider"><span>极光浓度</span><input type="range" id="atmo-aurora-int" min="0" max="1.6" step="0.05" value="0.36"><b id="val-atmo-aurora">0.36</b></label>
+      <label class="diy-slider"><span>极光浓度</span><input type="range" id="atmo-aurora-int" min="0" max="2.0" step="0.05" value="0.95"><b id="val-atmo-aurora">0.95</b></label>
+    </div>
+    <div class="diy-switch-row" style="margin-top:4px;gap:5px;">
+      <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">极光配色</span>
+      <div class="diy-rib-swatches" id="atmo-aurora-presets">
+        <button class="diy-swatch-dot" type="button" data-c1="#1cf4a8" data-c2="#7c5cff" title="经典北极绿紫" style="background:linear-gradient(135deg,#1cf4a8,#7c5cff)"></button>
+        <button class="diy-swatch-dot" type="button" data-c1="#ff66b2" data-c2="#7c3aed" title="浪漫樱粉极光" style="background:linear-gradient(135deg,#ff66b2,#7c3aed)"></button>
+        <button class="diy-swatch-dot" type="button" data-c1="#38bdf8" data-c2="#a855f7" title="冰晶蓝紫极光" style="background:linear-gradient(135deg,#38bdf8,#a855f7)"></button>
+        <button class="diy-swatch-dot" type="button" data-c1="#ffd56b" data-c2="#fb7185" title="极地鎏金晚霞" style="background:linear-gradient(135deg,#ffd56b,#fb7185)"></button>
+      </div>
     </div>
     <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
       <span style="font-size:10px;color:var(--ivory-soft);">彩带颜色</span>

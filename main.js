@@ -817,67 +817,150 @@ function buildGroundRings() {
   treeRoot.add(ringGroup);
 }
 
-/** 极光背景天幕（借鉴视频1极光氛围带，支持双色与开关自定义） */
+/** 真实多幕竖向光柱极光天幕（FBM 波浪褶皱 + 垂直光柱射线 + 360° 环绕可见） */
 function buildAuroraCurtain() {
   auroraGroup = new THREE.Group();
   auroraUniforms = {
     uTime: { value: 0 },
-    uColor1: { value: new THREE.Color(appState.lighting.auroraColor1) },
-    uColor2: { value: new THREE.Color(appState.lighting.auroraColor2) },
-    uIntensity: { value: appState.lighting.auroraIntensity },
+    uAtmoMix: { value: 0 },
+    uColor1: { value: new THREE.Color(appState.lighting.auroraColor1 || "#1cf4a8") },
+    uColor2: { value: new THREE.Color(appState.lighting.auroraColor2 || "#7c5cff") },
+    uIntensity: { value: Number(appState.lighting.auroraIntensity ?? 0.95) },
     uFade: { value: 1 },
   };
 
-  const mat = new THREE.ShaderMaterial({
-    uniforms: auroraUniforms,
-    vertexShader: `
-      varying vec2 vUv;
-      uniform float uTime;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        p.z += sin(uv.x * 8.0 + uTime * 0.45) * 2.2 + cos(uv.x * 13.0 - uTime * 0.3) * 1.1;
-        p.y += sin(uv.x * 5.0 + uTime * 0.35) * 0.9;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  const auroraGlslCommon = `
+    vec3 hash3a(vec3 p) {
+      p = vec3(
+        dot(p, vec3(127.1, 311.7, 74.7)),
+        dot(p, vec3(269.5, 183.3, 246.1)),
+        dot(p, vec3(113.5, 271.9, 124.6))
+      );
+      return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
+    }
+    float noise3a(vec3 p) {
+      vec3 i = floor(p);
+      vec3 f = fract(p);
+      vec3 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(
+          mix(dot(hash3a(i + vec3(0,0,0)), f - vec3(0,0,0)), dot(hash3a(i + vec3(1,0,0)), f - vec3(1,0,0)), u.x),
+          mix(dot(hash3a(i + vec3(0,1,0)), f - vec3(0,1,0)), dot(hash3a(i + vec3(1,1,0)), f - vec3(1,1,0)), u.x),
+          u.y
+        ),
+        mix(
+          mix(dot(hash3a(i + vec3(0,0,1)), f - vec3(0,0,1)), dot(hash3a(i + vec3(1,0,1)), f - vec3(1,0,1)), u.x),
+          mix(dot(hash3a(i + vec3(0,1,1)), f - vec3(0,1,1)), dot(hash3a(i + vec3(1,1,1)), f - vec3(1,1,1)), u.x),
+          u.y
+        ),
+        u.z
+      );
+    }
+    float fbmAurora(vec3 p) {
+      float v = 0.0;
+      float a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise3a(p);
+        p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+        a *= 0.5;
       }
-    `,
-    fragmentShader: `
-      precision highp float;
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform vec3 uColor1;
-      uniform vec3 uColor2;
-      uniform float uIntensity;
-      uniform float uFade;
-      void main() {
-        float wave1 = sin(vUv.x * 14.0 + uTime * 0.55) * 0.5 + 0.5;
-        float wave2 = cos(vUv.x * 23.0 - uTime * 0.42 + vUv.y * 3.0) * 0.5 + 0.5;
-        float streak = pow(wave1 * 0.65 + wave2 * 0.35, 1.8);
-        float vert = smoothstep(0.0, 0.28, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));
-        float horiz = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
-        vec3 col = mix(uColor1, uColor2, smoothstep(0.15, 0.85, vUv.x + 0.2 * sin(uTime * 0.3 + vUv.y * 4.0)));
-        float alpha = streak * vert * horiz * uIntensity * 0.52 * uFade;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.9));
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
+      return v;
+    }
+  `;
 
-  const arcGeo1 = new THREE.PlaneGeometry(58, 18, 64, 16);
-  const ribbon1 = new THREE.Mesh(arcGeo1, mat);
-  ribbon1.position.set(0, 7.5, -26);
-  ribbon1.rotation.x = 0.16;
+  function makeCurtainMat(layerSeed, boost) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        ...auroraUniforms,
+        uLayer: { value: layerSeed },
+        uBoost: { value: boost },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uLayer;
+        void main() {
+          vUv = uv;
+          float ang = uv.x * 6.2831853;
+          vec3 p = position;
+          float ripple = sin(ang * 4.0 + uTime * 0.35 + uLayer * 2.1) * 2.6
+                       + cos(ang * 7.0 - uTime * 0.25 + uLayer) * 1.4;
+          vec2 rad = normalize(vec2(p.x, p.z) + vec2(0.0001));
+          p.x += rad.x * ripple * (0.35 + 0.65 * uv.y);
+          p.z += rad.y * ripple * (0.35 + 0.65 * uv.y);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        precision highp float;
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform float uAtmoMix;
+        uniform vec3 uColor1;
+        uniform vec3 uColor2;
+        uniform float uIntensity;
+        uniform float uFade;
+        uniform float uLayer;
+        uniform float uBoost;
+        ${auroraGlslCommon}
+        void main() {
+          float ang = vUv.x * 6.2831853;
+          vec2 circle = vec2(cos(ang), sin(ang));
+          float t = uTime * 0.18;
 
-  const arcGeo2 = new THREE.PlaneGeometry(54, 15, 64, 16);
-  const ribbon2 = new THREE.Mesh(arcGeo2, mat);
-  ribbon2.position.set(-14, 9.5, -20);
-  ribbon2.rotation.y = 0.45;
-  ribbon2.rotation.x = 0.2;
+          // 低频 FBM 褶皱波浪，勾勒真实极光飘带下缘曲线
+          vec3 waveCoord = vec3(circle * 2.25 + uLayer * 3.1, t * 0.72 + uLayer);
+          float baseWave = fbmAurora(waveCoord);
+          float detailWave = fbmAurora(vec3(circle * 5.0 - t * 0.35, t * 1.1));
 
-  auroraGroup.add(ribbon1, ribbon2);
+          // 锐利发光下缘 + 向上修长羽状光柱衰减
+          float ridge = mix(0.42, 0.45, uAtmoMix) + 0.13 * baseWave + 0.05 * detailWave;
+          float dy = vUv.y - ridge;
+          float lowerSharp = smoothstep(-0.06, 0.02, dy);
+          float skirtGlow = exp(-abs(dy) * 14.0) * 0.75;
+          float upperTail = exp(-max(dy, 0.0) * 3.8);
+          float curtainEnv = (lowerSharp * upperTail + skirtGlow) * smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.76, vUv.y);
+
+          // 高频竖向垂直光柱射线
+          vec3 rayCoord1 = vec3(circle * 16.0 + vec2(baseWave * 2.8, -baseWave * 2.0), vUv.y * 0.32 + t * 1.5);
+          vec3 rayCoord2 = vec3(circle * 32.0 + vec2(detailWave * 1.9), vUv.y * 0.22 - t * 2.0);
+          float rays1 = smoothstep(-0.18, 0.65, noise3a(rayCoord1));
+          float rays2 = smoothstep(-0.05, 0.72, noise3a(rayCoord2));
+          float rays = rays1 * 0.70 + rays2 * 0.50;
+
+          // S 形亮暗交替飘带幕帘
+          float bandMask = smoothstep(-0.2, 0.52, fbmAurora(vec3(circle * 1.8 - t * 0.3, uLayer * 2.5)));
+          float pattern = curtainEnv * (0.24 + 1.05 * rays) * (0.35 + 0.78 * bandMask);
+
+          // 色彩分层：下缘高纯度 uColor1 -> 向上过渡到 uColor2
+          float heightFactor = clamp(dy * 2.6, 0.0, 1.0);
+          vec3 coreWhite = mix(uColor1, vec3(0.96, 1.0, 0.99), 0.32 * exp(-abs(dy) * 20.0));
+          vec3 col = mix(coreWhite, uColor2, smoothstep(0.08, 0.78, heightFactor));
+
+          float intensity = clamp(uIntensity, 0.0, 2.2) * uBoost * uFade;
+          float alpha = clamp(pattern * intensity, 0.0, 0.96);
+          gl_FragColor = vec4(col * (1.35 + 0.75 * rays), alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+    });
+  }
+
+  // 外层主极光帷幕（加大高度与纵深覆盖，仰视、平视、斜45°俯视皆居中可见）
+  const outerCyl = new THREE.CylinderGeometry(46, 60, 52, 144, 28, true);
+  const outerMesh = new THREE.Mesh(outerCyl, makeCurtainMat(0.0, 1.32));
+  outerMesh.position.set(0, 3.0, 0);
+
+  // 内层流动副极光幕
+  const innerCyl = new THREE.CylinderGeometry(34, 46, 42, 144, 24, true);
+  const innerMesh = new THREE.Mesh(innerCyl, makeCurtainMat(1.7, 1.08));
+  innerMesh.position.set(0, 5.5, 0);
+  innerMesh.rotation.z = 0.07;
+
+  auroraGroup.add(outerMesh, innerMesh);
   auroraGroup.visible = !!appState.lighting.auroraEnabled;
   scene.add(auroraGroup);
 }
@@ -2003,8 +2086,12 @@ function updateThemeAndAtmosphere(dt, time) {
 
   if (auroraUniforms) {
     auroraUniforms.uTime.value = time;
+    auroraUniforms.uAtmoMix.value = atmoMix;
     auroraUniforms.uFade.value = fadeCur;
-    auroraUniforms.uIntensity.value = Number(L.auroraIntensity ?? 0.8) * (1 + beatCur * 0.25);
+    auroraUniforms.uIntensity.value = Number(L.auroraIntensity ?? 0.95) * (1 + beatCur * 0.25);
+  }
+  if (auroraGroup) {
+    auroraGroup.position.y = lerp(0, -17.5, atmoMix);
   }
 
   const rimTint = _c3.set(L.rimColor || "#ffd77a");
