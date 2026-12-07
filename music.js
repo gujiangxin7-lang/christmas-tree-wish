@@ -42,6 +42,8 @@ let synthPlaying = false;
 let synthTimer = null;
 let synthStep = 0;
 let synthSongIdx = 0;
+let synthElapsedSec = 0;
+let isSeekingMusic = false;
 
 const SYNTH_SONGS = [
   {
@@ -131,29 +133,50 @@ function stopSynth() {
   synthTimer = null;
 }
 
-function startSynth(idx = synthSongIdx) {
+function getSynthMetrics(song = SYNTH_SONGS[synthSongIdx]) {
+  const beatSec = 60 / (song?.bpm || 120);
+  let total = 0;
+  const starts = [];
+  for (const [, beats] of (song?.notes || [])) {
+    starts.push(total);
+    total += beats * beatSec;
+  }
+  return { beatSec, total: Math.max(1, total), starts };
+}
+
+function scheduleSynthStep() {
+  const song = SYNTH_SONGS[synthSongIdx];
+  const tick = () => {
+    if (!synthPlaying) return;
+    const { beatSec, starts } = getSynthMetrics(song);
+    const stepIdx = synthStep % song.notes.length;
+    synthElapsedSec = starts[stepIdx] || 0;
+    const [freq, beats] = song.notes[stepIdx];
+    const durMs = beats * beatSec * 1000;
+    playBellNote(freq, durMs / 1000);
+    synthStep++;
+    updateProgressUI();
+    synthTimer = setTimeout(tick, durMs);
+  };
+  tick();
+}
+
+function startSynth(idx = synthSongIdx, startAtStep = 0) {
   stopExternalAudio();
   stopSynth();
   synthSongIdx = ((idx % SYNTH_SONGS.length) + SYNTH_SONGS.length) % SYNTH_SONGS.length;
   const song = SYNTH_SONGS[synthSongIdx];
-  synthStep = 0;
+  const { starts } = getSynthMetrics(song);
+  synthStep = Math.max(0, startAtStep % song.notes.length);
+  synthElapsedSec = starts[synthStep] || 0;
   synthPlaying = true;
   audioState.playing = true;
   audioState.title = song.name;
   audioState.artist = "内置圣诞八音盒";
   audioState.platform = "synth";
   syncPlayerUI();
-
-  const tick = () => {
-    if (!synthPlaying) return;
-    const [freq, beats] = song.notes[synthStep % song.notes.length];
-    const beatMs = (60 / song.bpm) * 1000;
-    const durMs = beats * beatMs;
-    playBellNote(freq, durMs / 1000);
-    synthStep++;
-    synthTimer = setTimeout(tick, durMs);
-  };
-  tick();
+  updateProgressUI();
+  scheduleSynthStep();
 }
 
 function stopExternalAudio() {
@@ -190,6 +213,65 @@ function fmtTime(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+function getCurrentAudioProgress() {
+  if (audioState.platform === "synth" || synthPlaying) {
+    const { total } = getSynthMetrics(SYNTH_SONGS[synthSongIdx]);
+    return { cur: Math.min(synthElapsedSec, total), dur: total };
+  }
+  const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+  const cur = Number.isFinite(audioEl.currentTime) ? audioEl.currentTime : 0;
+  return { cur: Math.min(cur, dur || cur), dur };
+}
+
+function setSeekSliderVisual(el, ratio) {
+  if (!el) return;
+  const pct = Math.max(0, Math.min(100, ratio * 100));
+  el.value = String(Math.round(pct * 10));
+  el.style.setProperty("--seek-pct", `${pct.toFixed(1)}%`);
+}
+
+function updateProgressUI(overrideRatio = null) {
+  const { cur, dur } = getCurrentAudioProgress();
+  const ratio = overrideRatio !== null ? Math.max(0, Math.min(1, overrideRatio)) : (dur > 0 ? cur / dur : 0);
+  const shownCur = overrideRatio !== null ? ratio * dur : cur;
+  const curStr = fmtTime(shownCur);
+  const durStr = fmtTime(dur);
+  if (ui.miniTime) ui.miniTime.textContent = `${curStr} / ${durStr}`;
+  if (ui.timeCur) ui.timeCur.textContent = curStr;
+  if (ui.timeDur) ui.timeDur.textContent = durStr;
+  if (!isSeekingMusic || overrideRatio !== null) {
+    setSeekSliderVisual(ui.miniSeek, ratio);
+    setSeekSliderVisual(ui.modalSeek, ratio);
+  }
+}
+
+function seekToRatio(ratio) {
+  const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+  if (audioState.platform === "synth" || synthPlaying) {
+    const song = SYNTH_SONGS[synthSongIdx];
+    const { total, starts } = getSynthMetrics(song);
+    const targetSec = clamped * total;
+    let bestStep = 0;
+    for (let i = 0; i < starts.length; i++) {
+      if (starts[i] <= targetSec) bestStep = i;
+    }
+    synthElapsedSec = targetSec;
+    synthStep = bestStep;
+    if (synthPlaying) {
+      clearTimeout(synthTimer);
+      scheduleSynthStep();
+    } else {
+      updateProgressUI(clamped);
+    }
+    return;
+  }
+  const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+  if (dur > 0) {
+    audioEl.currentTime = clamped * dur;
+    updateProgressUI(clamped);
+  }
+}
+
 function syncPlayerUI() {
   if (!ui.miniTitle) return;
   ui.miniTitle.textContent = audioState.playing
@@ -198,6 +280,7 @@ function syncPlayerUI() {
   ui.miniPlayBtn.textContent = audioState.playing ? "⏸" : "▶";
   ui.miniPlayBtn.setAttribute("aria-label", audioState.playing ? "暂停音乐" : "播放音乐");
   ui.miniBar?.classList.toggle("is-playing", !!audioState.playing);
+  updateProgressUI();
 }
 
 function renderTrackList() {
@@ -291,6 +374,9 @@ async function playTrackAt(idx) {
   }
 }
 
+audioEl.addEventListener("timeupdate", () => updateProgressUI());
+audioEl.addEventListener("loadedmetadata", () => updateProgressUI());
+audioEl.addEventListener("durationchange", () => updateProgressUI());
 audioEl.addEventListener("ended", () => {
   if (playlistTracks.length > 0 && currentTrackIndex >= 0) {
     playTrackAt((currentTrackIndex + 1) % playlistTracks.length);
@@ -566,9 +652,14 @@ export async function initMusic() {
     volSlider: $("music-volume"),
     miniBar: $("music-mini"),
     miniTitle: $("music-mini-title"),
+    miniTime: $("music-mini-time"),
+    miniSeek: $("music-mini-seek"),
     miniPlayBtn: $("music-mini-play"),
     miniNextBtn: $("music-mini-next"),
     miniOpenBtn: $("music-mini-open"),
+    modalSeek: $("music-modal-seek"),
+    timeCur: $("music-time-cur"),
+    timeDur: $("music-time-dur"),
   };
 
   if (!ui.modal) return;
@@ -720,6 +811,19 @@ export async function initMusic() {
 
   ui.miniPlayBtn?.addEventListener("click", togglePlayPause);
   ui.miniNextBtn?.addEventListener("click", playNextTrack);
+
+  [ui.miniSeek, ui.modalSeek].filter(Boolean).forEach(slider => {
+    slider.addEventListener("pointerdown", () => { isSeekingMusic = true; });
+    slider.addEventListener("input", () => {
+      isSeekingMusic = true;
+      updateProgressUI(Number(slider.value) / 1000);
+    });
+    slider.addEventListener("change", () => {
+      isSeekingMusic = false;
+      seekToRatio(Number(slider.value) / 1000);
+    });
+  });
+  window.addEventListener("pointerup", () => { isSeekingMusic = false; });
 
   renderPlatformPanel();
   renderTrackList();

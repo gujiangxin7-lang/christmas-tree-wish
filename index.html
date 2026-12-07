@@ -596,12 +596,16 @@
     <div class="gesture-pill__meter"><i id="gesture-meter"></i></div>
   </div>
 
-  <!-- ============ 底部迷你音乐播放胶囊（左下） ============ -->
+  <!-- ============ 底部迷你音乐播放胶囊（左下，含自定义拖动进度条） ============ -->
   <div class="music-mini" id="music-mini" aria-label="背景音乐控制器">
     <button class="music-mini__btn" id="music-mini-play" type="button" title="播放 / 暂停">▶</button>
-    <div class="music-mini__info" id="music-mini-open" title="点击打开音乐账号中心">
-      <span class="music-mini__label">BGM</span>
-      <b id="music-mini-title">点击播放圣诞八音盒或登录音乐账号</b>
+    <div class="music-mini__center">
+      <div class="music-mini__info" id="music-mini-open" title="点击打开音乐账号中心">
+        <span class="music-mini__label">BGM</span>
+        <b id="music-mini-title">点击播放圣诞八音盒或登录音乐账号</b>
+        <span class="music-mini__time" id="music-mini-time">0:00 / 0:00</span>
+      </div>
+      <input class="music-seek" id="music-mini-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="背景音乐播放进度">
     </div>
     <button class="music-mini__btn" id="music-mini-next" type="button" title="下一首">⏭</button>
   </div>
@@ -751,6 +755,12 @@
             <span>音量</span>
             <input type="range" id="music-volume" min="0" max="1" step="0.02" value="0.72">
           </label>
+        </div>
+
+        <div class="music-progress-row" id="music-progress-row">
+          <span class="music-progress-time" id="music-time-cur">0:00</span>
+          <input class="music-seek music-seek--modal" id="music-modal-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="拖动调整背景音乐时间">
+          <span class="music-progress-time" id="music-time-dur">0:00</span>
         </div>
 
         <div class="music-track-list" id="music-track-list"></div>
