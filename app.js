@@ -114,6 +114,7 @@ const els = {
   diyTrunkToggle: $("diy-trunk-toggle"),
   diyOrnamentsToggle: $("diy-ornaments-toggle"),
   diyTopperStyles: $("diy-topper-styles"),
+  diyAuroraSeg: $("diy-aurora-seg"),
   diyTreeReset: $("diy-tree-reset"),
   diyTreeX: $("diy-tree-x"), valTreeX: $("val-tree-x"),
   diyTreeY: $("diy-tree-y"), valTreeY: $("val-tree-y"),
@@ -308,6 +309,8 @@ const els = {
   atmoWindDir: $("atmo-wind-dir"),
   atmoSnowSwatches: $("atmo-snow-swatches"),
   atmoSnowColor: $("atmo-snow-color"),
+  atmoAuroraSeg: $("atmo-aurora-seg"),
+  atmoAuroraInt: $("atmo-aurora-int"), valAtmoAurora: $("val-atmo-aurora"),
   atmoRibSwatches: $("atmo-rib-swatches"),
   atmoRibColor: $("atmo-rib-color"),
   atmoEditTextBtn: $("atmo-edit-text-btn"),
@@ -1794,6 +1797,15 @@ function syncDiyUI() {
     btn.classList.toggle("is-active", btn.dataset.lightPreset === L.preset);
   });
   els.diyAuroraToggle.checked = !!L.auroraEnabled;
+  [els.diyAuroraSeg, els.atmoAuroraSeg].forEach(seg => {
+    seg?.querySelectorAll(".diy-seg-btn").forEach(b => {
+      b.classList.toggle("is-active", (b.dataset.aurora === "on") === !!L.auroraEnabled);
+    });
+  });
+  if (els.atmoAuroraInt) {
+    els.atmoAuroraInt.value = String(L.auroraIntensity ?? 0.36);
+    els.valAtmoAurora.textContent = Number(L.auroraIntensity ?? 0.36).toFixed(2);
+  }
   els.diyOrbitLightsToggle.checked = !!L.orbitLights;
   els.diyLightBg.value = L.bgColor || "#03090e";
   els.diyLightKey.value = L.keyColor || "#e6f6ff";
@@ -1984,7 +1996,28 @@ els.diyColorGlow.addEventListener("input", () => {
   syncDiyUI(); saveDiySettings();
 });
 
-// 灯光氛围 DIY
+function setAuroraEnabledDIY(on) {
+  appState.lighting.auroraEnabled = !!on;
+  applyLightingSettings();
+  syncDiyUI();
+  saveDiySettings();
+  showToast(on ? "已开启背景极光 ✨" : "已关闭极光，切换为纯净星空 🌌", 1500);
+}
+[els.diyAuroraSeg, els.atmoAuroraSeg].forEach(seg => {
+  seg?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-aurora]");
+    if (btn) setAuroraEnabledDIY(btn.dataset.aurora === "on");
+  });
+});
+els.atmoAuroraInt?.addEventListener("input", () => {
+  appState.lighting.auroraIntensity = Number(els.atmoAuroraInt.value);
+  if (appState.lighting.auroraIntensity > 0 && !appState.lighting.auroraEnabled) {
+    appState.lighting.auroraEnabled = true;
+  }
+  applyLightingSettings();
+  syncDiyUI();
+  saveDiySettings();
+});
 els.diyLightPresets.addEventListener("click", (e) => {
   const btn = e.target.closest(".diy-theme-btn");
   if (!btn) return;
@@ -2470,6 +2503,7 @@ els.atmoEditTextBtn?.addEventListener("click", () => {
   if (els.atmoTunePop) els.atmoTunePop.hidden = true;
   openDedicationEditor();
 });
+// 灯光氛围 DIY (衔接)
 [els.atmoSnowSpeed, els.atmoSnowSize, els.atmoSnowDensity, els.atmoWind, els.atmoTreeHeight, els.atmoTreeWidth].filter(Boolean).forEach(inp => {
   inp.addEventListener("input", () => {
     appState.snowSpeed = Number(els.atmoSnowSpeed.value);

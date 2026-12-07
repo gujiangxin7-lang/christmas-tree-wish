@@ -198,6 +198,13 @@
               <button class="diy-seg-btn" data-topper="heart" type="button">♥ 心</button>
             </div>
           </div>
+          <div class="diy-switch-row" style="margin-top:5px;gap:6px;">
+            <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">背景极光</span>
+            <div class="diy-seg diy-seg--mini diy-aurora-seg" id="diy-aurora-seg" style="flex:1;">
+              <button class="diy-seg-btn is-active" data-aurora="on" type="button">✨ 加极光</button>
+              <button class="diy-seg-btn" data-aurora="off" type="button">🌌 不加极光</button>
+            </div>
+          </div>
         </div>
 
         <div class="diy-section">
@@ -546,6 +553,16 @@
         <button class="diy-snow-pill" type="button" data-color="#c58aff"><i style="background:#c58aff"></i>紫色</button>
       </div>
       <label class="diy-snow-pick" title="点此任选其他颜色">🎨<input type="color" id="atmo-snow-color" value="#ffffff"></label>
+    </div>
+    <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
+      <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">背景极光</span>
+      <div class="diy-seg diy-seg--mini diy-aurora-seg" id="atmo-aurora-seg" style="flex:1;">
+        <button class="diy-seg-btn is-active" data-aurora="on" type="button">✨ 加极光</button>
+        <button class="diy-seg-btn" data-aurora="off" type="button">🌌 不加极光</button>
+      </div>
+    </div>
+    <div class="diy-sliders" style="margin-top:4px;">
+      <label class="diy-slider"><span>极光浓度</span><input type="range" id="atmo-aurora-int" min="0" max="1.6" step="0.05" value="0.36"><b id="val-atmo-aurora">0.36</b></label>
     </div>
     <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
       <span style="font-size:10px;color:var(--ivory-soft);">彩带颜色</span>
