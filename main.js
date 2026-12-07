@@ -1077,7 +1077,7 @@ function buildSnow() {
         float densityMask = smoothstep(dThresh, max(0.01, dThresh - 0.08), aDensity);
         float isBig = step(5.5, aSize);
         vBokeh = isBig;
-        vAlpha = densityMask * edgeY * edgeXZ * (0.72 + 0.28 * uAtmoMix) * (isBig > 0.5 ? 0.42 : 0.96) * (0.72 + 0.28 * sin(uTime * 2.1 + aPhase));
+        vAlpha = densityMask * edgeY * edgeXZ * (0.76 + 0.24 * uAtmoMix) * (isBig > 0.5 ? 0.52 : 0.98) * (0.74 + 0.26 * sin(uTime * 2.1 + aPhase));
         vTint = aTint;
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -1098,19 +1098,19 @@ function buildSnow() {
         float d = length(uv);
         if (d > 0.5) discard;
         float soft = vBokeh > 0.5
-          ? pow(1.0 - smoothstep(0.0, 0.5, d), 1.6)
-          : ((1.0 - smoothstep(0.0, 0.28, d)) * 0.85 + pow(1.0 - smoothstep(0.0, 0.5, d), 1.3) * 0.72);
+          ? pow(1.0 - smoothstep(0.0, 0.5, d), 1.45) * 0.92
+          : pow(1.0 - smoothstep(0.0, 0.48, d), 1.25);
         vec3 white = vec3(0.98, 0.99, 1.0);
-        float tintMix = uTintAmount > 0.72
-          ? mix(0.55, 1.0, vTint) * uTintAmount
-          : vTint * uTintAmount * (0.65 + 0.35 * uAtmoMix);
+        float tintMix = uTintAmount > 0.5
+          ? mix(0.72, 1.0, vTint) * uTintAmount
+          : vTint * uTintAmount;
         vec3 col = mix(white, uSnowAccent, clamp(tintMix, 0.0, 1.0));
-        gl_FragColor = vec4(col, soft * clamp(vAlpha, 0.0, 1.0));
+        gl_FragColor = vec4(col, clamp(soft * vAlpha, 0.0, 1.0));
       }
     `,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
 
   snowPoints = new THREE.Points(geo, mat);
@@ -1890,22 +1890,22 @@ export function applyLightingSettings() {
 
     if (L.snowTint === "white") {
       snowUniforms.uSnowAccent.value.set("#ffffff");
-      snowUniforms.uTintAmount.value = 0.06;
+      snowUniforms.uTintAmount.value = 0.0;
     } else if (L.snowTint === "gold") {
-      snowUniforms.uSnowAccent.value.set("#ffe08a");
-      snowUniforms.uTintAmount.value = 0.88;
+      snowUniforms.uSnowAccent.value.set("#ffd43b");
+      snowUniforms.uTintAmount.value = 1.0;
     } else if (L.snowTint === "pink") {
-      snowUniforms.uSnowAccent.value.set("#ff9cd2");
-      snowUniforms.uTintAmount.value = 0.90;
+      snowUniforms.uSnowAccent.value.set("#ff5ca8");
+      snowUniforms.uTintAmount.value = 1.0;
     } else if (L.snowTint === "custom") {
-      snowUniforms.uSnowAccent.value.set(L.snowColor || "#ff9cd2");
-      snowUniforms.uTintAmount.value = 0.92;
+      snowUniforms.uSnowAccent.value.set(L.snowColor || "#ff5ca8");
+      snowUniforms.uTintAmount.value = 1.0;
     } else if (L.snowTint === "aurora") {
-      snowUniforms.uSnowAccent.value.set(L.auroraColor1 || "#34d399");
-      snowUniforms.uTintAmount.value = 0.78;
+      snowUniforms.uSnowAccent.value.set(L.auroraColor1 || "#60a5fa");
+      snowUniforms.uTintAmount.value = 0.9;
     } else {
       snowUniforms.uSnowAccent.value.set(L.rimColor || "#93c5fd");
-      snowUniforms.uTintAmount.value = 0.42;
+      snowUniforms.uTintAmount.value = 0.65;
     }
   }
 }

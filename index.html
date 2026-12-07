@@ -226,16 +226,16 @@
               <option value="calm">静谧垂直飘落</option>
             </select>
           </div>
-          <div class="diy-switch-row" style="margin-top:5px;gap:6px;">
+          <div class="diy-switch-row" style="margin-top:6px;gap:5px;">
             <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪颜色</span>
-            <div class="diy-rib-swatches" id="diy-snow-swatches">
-              <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁白雪" style="background:#ffffff"></button>
-              <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="浪漫粉雪" style="background:#ff9cd2"></button>
-              <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="暖金黄雪" style="background:#ffd56b"></button>
-              <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶蓝雪" style="background:#7dd3fc"></button>
-              <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="梦幻紫雪" style="background:#d8b4fe"></button>
+            <div class="diy-snow-pills" id="diy-snow-swatches">
+              <button class="diy-snow-pill is-active" type="button" data-color="#ffffff"><i style="background:#ffffff"></i>纯白</button>
+              <button class="diy-snow-pill" type="button" data-color="#ff5ca8"><i style="background:#ff5ca8"></i>粉色</button>
+              <button class="diy-snow-pill" type="button" data-color="#ffd43b"><i style="background:#ffd43b"></i>黄色</button>
+              <button class="diy-snow-pill" type="button" data-color="#5ec8ff"><i style="background:#5ec8ff"></i>冰蓝</button>
+              <button class="diy-snow-pill" type="button" data-color="#c58aff"><i style="background:#c58aff"></i>紫色</button>
             </div>
-            <input type="color" id="diy-snow-color" value="#ffffff" title="自定义任意风雪颜色" style="width:26px;height:20px;border:0;background:none;cursor:pointer;">
+            <label class="diy-snow-pick" title="点此任选其他颜色">🎨<input type="color" id="diy-snow-color" value="#ffffff"></label>
           </div>
         </div>
 
@@ -536,16 +536,16 @@
         <option value="calm">静谧垂直飘落</option>
       </select>
     </div>
-    <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
-      <span style="font-size:10px;color:var(--ivory-soft);">风雪颜色</span>
-      <div class="diy-rib-swatches" id="atmo-snow-swatches">
-        <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁白雪" style="background:#ffffff"></button>
-        <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="浪漫粉雪" style="background:#ff9cd2"></button>
-        <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="暖金黄雪" style="background:#ffd56b"></button>
-        <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶蓝雪" style="background:#7dd3fc"></button>
-        <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="梦幻紫雪" style="background:#d8b4fe"></button>
+    <div class="diy-switch-row" style="margin-top:6px;gap:5px;">
+      <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪颜色</span>
+      <div class="diy-snow-pills" id="atmo-snow-swatches">
+        <button class="diy-snow-pill is-active" type="button" data-color="#ffffff"><i style="background:#ffffff"></i>纯白</button>
+        <button class="diy-snow-pill" type="button" data-color="#ff5ca8"><i style="background:#ff5ca8"></i>粉色</button>
+        <button class="diy-snow-pill" type="button" data-color="#ffd43b"><i style="background:#ffd43b"></i>黄色</button>
+        <button class="diy-snow-pill" type="button" data-color="#5ec8ff"><i style="background:#5ec8ff"></i>冰蓝</button>
+        <button class="diy-snow-pill" type="button" data-color="#c58aff"><i style="background:#c58aff"></i>紫色</button>
       </div>
-      <input type="color" id="atmo-snow-color" value="#ffffff" title="自定义风雪颜色" style="width:24px;height:18px;border:0;background:none;cursor:pointer;">
+      <label class="diy-snow-pick" title="点此任选其他颜色">🎨<input type="color" id="atmo-snow-color" value="#ffffff"></label>
     </div>
     <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
       <span style="font-size:10px;color:var(--ivory-soft);">彩带颜色</span>

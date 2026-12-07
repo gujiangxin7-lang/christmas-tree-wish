@@ -344,10 +344,9 @@ function loadDiySettings() {
     if (typeof saved.dedicationFont === "string") appState.dedicationFont = saved.dedicationFont;
     if (saved.lighting && typeof saved.lighting === "object") {
       Object.assign(appState.lighting, saved.lighting);
-      // 兼容旧缓存：旧默认 aurora+auto 会让雪花发绿，自动升级为纯白雪（用户后续自选任意色会带 snowColor 持久化）
-      if (saved.lighting.preset === "aurora" && saved.lighting.snowTint === "auto" && !saved.lighting.snowColor) {
-        appState.lighting.snowTint = "white";
-        appState.lighting.snowColor = "#ffffff";
+      // 兼容旧缓存：旧默认 aurora(#18e09e)+auto 会让风雪发绿，升级为柔和星夜蓝极光+纯白雪
+      if (saved.lighting.preset === "aurora" && !saved.lighting.snowColor) {
+        Object.assign(appState.lighting, LIGHTING_PRESETS.aurora);
       }
     }
     if (typeof saved.ribbon === "boolean") appState.ribbon = saved.ribbon;
@@ -1803,18 +1802,23 @@ function syncDiyUI() {
   els.diyAuroraC2.value = L.auroraColor2 || "#3b82f6";
   els.diySnowTint.value = L.snowTint || "white";
   const resolvedSnowHex = L.snowTint === "gold"
-    ? "#ffe08a"
+    ? "#ffd43b"
     : L.snowTint === "pink"
-      ? "#ff9cd2"
+      ? "#ff5ca8"
       : L.snowTint === "custom"
-        ? (L.snowColor || "#ff9cd2")
+        ? (L.snowColor || "#ff5ca8")
         : L.snowTint === "aurora"
-          ? (L.auroraColor1 || "#34d399")
+          ? (L.auroraColor1 || "#60a5fa")
           : L.snowTint === "auto"
             ? (L.rimColor || "#93c5fd")
             : "#ffffff";
   if (els.diySnowColor) els.diySnowColor.value = resolvedSnowHex;
   if (els.atmoSnowColor) els.atmoSnowColor.value = resolvedSnowHex;
+  [els.diySnowSwatches, els.atmoSnowSwatches].forEach(wrap => {
+    wrap?.querySelectorAll(".diy-snow-pill").forEach(btn => {
+      btn.classList.toggle("is-active", btn.dataset.color?.toLowerCase() === resolvedSnowHex.toLowerCase());
+    });
+  });
   els.diyLightKeyInt.value = String(L.keyIntensity ?? 1.15);
   els.valKeyInt.textContent = Number(L.keyIntensity ?? 1.15).toFixed(2);
   els.diyLightRimInt.value = String(L.rimIntensity ?? 1.1);
@@ -1926,7 +1930,7 @@ els.diyTopperStyles.addEventListener("click", (e) => {
     saveDiySettings();
   });
 });
-function applyCustomSnowColor(hex) {
+function applyCustomSnowColor(hex, label = "") {
   const clean = String(hex || "#ffffff").trim();
   const isPureWhite = clean.toLowerCase() === "#ffffff";
   appState.lighting.snowTint = isPureWhite ? "white" : "custom";
@@ -1934,11 +1938,13 @@ function applyCustomSnowColor(hex) {
   applyLightingSettings();
   syncDiyUI();
   saveDiySettings();
+  if (label) showToast(`风雪已切换为「${label}」❄️`, 1400);
 }
 els.diySnowColor?.addEventListener("input", () => applyCustomSnowColor(els.diySnowColor.value));
+els.diySnowColor?.addEventListener("change", () => applyCustomSnowColor(els.diySnowColor.value, "自定义色"));
 els.diySnowSwatches?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-color]");
-  if (btn) applyCustomSnowColor(btn.dataset.color);
+  if (btn) applyCustomSnowColor(btn.dataset.color, btn.textContent?.trim());
 });
 
 els.diyWindDir.addEventListener("change", () => {
@@ -2493,9 +2499,10 @@ els.atmoWindDir?.addEventListener("change", () => {
   saveDiySettings();
 });
 els.atmoSnowColor?.addEventListener("input", () => applyCustomSnowColor(els.atmoSnowColor.value));
+els.atmoSnowColor?.addEventListener("change", () => applyCustomSnowColor(els.atmoSnowColor.value, "自定义色"));
 els.atmoSnowSwatches?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-color]");
-  if (btn) applyCustomSnowColor(btn.dataset.color);
+  if (btn) applyCustomSnowColor(btn.dataset.color, btn.textContent?.trim());
 });
 els.atmoRibColor?.addEventListener("input", () => {
   appState.ribbonCfg.useThemeColor = false;
