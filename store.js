@@ -95,7 +95,8 @@ export const LIGHTING_PRESETS = {
     orbitLights: true,
     orbitColorA: "#34d399",
     orbitColorB: "#60a5fa",
-    snowTint: "auto",
+    snowTint: "white",
+    snowColor: "#ffffff",
   },
   roseGalaxy: {
     name: "粉金星河",
@@ -113,7 +114,8 @@ export const LIGHTING_PRESETS = {
     orbitLights: true,
     orbitColorA: "#f472b6",
     orbitColorB: "#fcd34d",
-    snowTint: "auto",
+    snowTint: "pink",
+    snowColor: "#ff9cd2",
   },
   warmGold: {
     name: "暖金烛光",
@@ -132,6 +134,7 @@ export const LIGHTING_PRESETS = {
     orbitColorA: "#ffd479",
     orbitColorB: "#fb923c",
     snowTint: "gold",
+    snowColor: "#ffe08a",
   },
   iceBlue: {
     name: "冰蓝极地",
@@ -150,6 +153,7 @@ export const LIGHTING_PRESETS = {
     orbitColorA: "#38bdf8",
     orbitColorB: "#c4b5fd",
     snowTint: "white",
+    snowColor: "#ffffff",
   },
   violet: {
     name: "梦幻紫霞",
@@ -167,7 +171,8 @@ export const LIGHTING_PRESETS = {
     orbitLights: true,
     orbitColorA: "#c084fc",
     orbitColorB: "#fb7185",
-    snowTint: "auto",
+    snowTint: "custom",
+    snowColor: "#d8b4fe",
   },
   neonParty: {
     name: "圣诞霓虹",
@@ -185,7 +190,8 @@ export const LIGHTING_PRESETS = {
     orbitLights: true,
     orbitColorA: "#ef4444",
     orbitColorB: "#22c55e",
-    snowTint: "auto",
+    snowTint: "white",
+    snowColor: "#ffffff",
   },
 };
 

@@ -226,6 +226,17 @@
               <option value="calm">静谧垂直飘落</option>
             </select>
           </div>
+          <div class="diy-switch-row" style="margin-top:5px;gap:6px;">
+            <span style="font-size:10px;color:var(--ivory-soft);flex:0 0 auto;">风雪颜色</span>
+            <div class="diy-rib-swatches" id="diy-snow-swatches">
+              <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁白雪" style="background:#ffffff"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="浪漫粉雪" style="background:#ff9cd2"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="暖金黄雪" style="background:#ffd56b"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶蓝雪" style="background:#7dd3fc"></button>
+              <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="梦幻紫雪" style="background:#d8b4fe"></button>
+            </div>
+            <input type="color" id="diy-snow-color" value="#ffffff" title="自定义任意风雪颜色" style="width:26px;height:20px;border:0;background:none;cursor:pointer;">
+          </div>
         </div>
 
         <div class="diy-section">
@@ -308,10 +319,12 @@
             <label class="diy-color-pick"><span>极光色B</span><input type="color" id="diy-aurora-c2" value="#3b82f6"></label>
             <label class="diy-color-pick"><span>雪花色调</span>
               <select class="diy-select diy-select--compact" id="diy-snow-tint">
-                <option value="auto">随灯光</option>
                 <option value="white">纯白雪</option>
-                <option value="gold">暖金雪</option>
+                <option value="pink">樱花粉雪</option>
+                <option value="gold">暖金黄雪</option>
                 <option value="aurora">极光雪</option>
+                <option value="auto">随灯光</option>
+                <option value="custom">自定义色</option>
               </select>
             </label>
           </div>
@@ -522,6 +535,17 @@
         <option value="front">迎面吹雪</option>
         <option value="calm">静谧垂直飘落</option>
       </select>
+    </div>
+    <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
+      <span style="font-size:10px;color:var(--ivory-soft);">风雪颜色</span>
+      <div class="diy-rib-swatches" id="atmo-snow-swatches">
+        <button class="diy-swatch-dot" type="button" data-color="#ffffff" title="纯洁白雪" style="background:#ffffff"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#ff9cd2" title="浪漫粉雪" style="background:#ff9cd2"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#ffd56b" title="暖金黄雪" style="background:#ffd56b"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#7dd3fc" title="冰晶蓝雪" style="background:#7dd3fc"></button>
+        <button class="diy-swatch-dot" type="button" data-color="#d8b4fe" title="梦幻紫雪" style="background:#d8b4fe"></button>
+      </div>
+      <input type="color" id="atmo-snow-color" value="#ffffff" title="自定义风雪颜色" style="width:24px;height:18px;border:0;background:none;cursor:pointer;">
     </div>
     <div class="diy-switch-row" style="margin-top:6px;gap:6px;">
       <span style="font-size:10px;color:var(--ivory-soft);">彩带颜色</span>

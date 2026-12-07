@@ -1037,8 +1037,8 @@ function buildSnow() {
     uSnowSize: { value: appState.snowSize ?? 1.0 },
     uSnowDensity: { value: appState.snowDensity ?? 1.0 },
     uWindVec: { value: new THREE.Vector2(2.6, 1.0) },
-    uSnowAccent: { value: new THREE.Color(appState.lighting.rimColor) },
-    uTintAmount: { value: 0.36 },
+    uSnowAccent: { value: new THREE.Color(appState.lighting.snowColor || "#ffffff") },
+    uTintAmount: { value: 0.06 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -1101,7 +1101,10 @@ function buildSnow() {
           ? pow(1.0 - smoothstep(0.0, 0.5, d), 1.6)
           : ((1.0 - smoothstep(0.0, 0.28, d)) * 0.85 + pow(1.0 - smoothstep(0.0, 0.5, d), 1.3) * 0.72);
         vec3 white = vec3(0.98, 0.99, 1.0);
-        vec3 col = mix(white, uSnowAccent, vTint * uTintAmount * (0.65 + 0.35 * uAtmoMix));
+        float tintMix = uTintAmount > 0.72
+          ? mix(0.55, 1.0, vTint) * uTintAmount
+          : vTint * uTintAmount * (0.65 + 0.35 * uAtmoMix);
+        vec3 col = mix(white, uSnowAccent, clamp(tintMix, 0.0, 1.0));
         gl_FragColor = vec4(col, soft * clamp(vAlpha, 0.0, 1.0));
       }
     `,
@@ -1887,13 +1890,19 @@ export function applyLightingSettings() {
 
     if (L.snowTint === "white") {
       snowUniforms.uSnowAccent.value.set("#ffffff");
-      snowUniforms.uTintAmount.value = 0.08;
+      snowUniforms.uTintAmount.value = 0.06;
     } else if (L.snowTint === "gold") {
       snowUniforms.uSnowAccent.value.set("#ffe08a");
-      snowUniforms.uTintAmount.value = 0.65;
+      snowUniforms.uTintAmount.value = 0.88;
+    } else if (L.snowTint === "pink") {
+      snowUniforms.uSnowAccent.value.set("#ff9cd2");
+      snowUniforms.uTintAmount.value = 0.90;
+    } else if (L.snowTint === "custom") {
+      snowUniforms.uSnowAccent.value.set(L.snowColor || "#ff9cd2");
+      snowUniforms.uTintAmount.value = 0.92;
     } else if (L.snowTint === "aurora") {
       snowUniforms.uSnowAccent.value.set(L.auroraColor1 || "#34d399");
-      snowUniforms.uTintAmount.value = 0.6;
+      snowUniforms.uTintAmount.value = 0.78;
     } else {
       snowUniforms.uSnowAccent.value.set(L.rimColor || "#93c5fd");
       snowUniforms.uTintAmount.value = 0.42;
